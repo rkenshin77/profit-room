@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>KUNCI ROYALE — Arena Siber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e17; --panel:#121828; --panel2:#0e1420; --line:#233150;
+    --ink:#e9edf6; --dim:#93a1bd;
+    --green:#3ef08b; --green-dim:rgba(62,240,139,.14);
+    --amber:#ffb454; --red:#ff5d6d; --cyan:#57c8ff;
+    --fd:'Chakra Petch',monospace; --fb:'IBM Plex Sans',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{background:var(--bg);color:var(--ink);font-family:var(--fb)}
+  #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+
+  .fx-scan{position:fixed;inset:0;pointer-events:none;z-index:60;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px)}
+
+  /* ===== HUD atas ===== */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:20;display:none;
+    padding:10px 12px calc(0px + env(safe-area-inset-top));pointer-events:none}
+  .hudrow{display:flex;gap:8px;align-items:flex-start}
+  .pill{background:rgba(18,24,40,.85);border:1px solid var(--line);border-radius:9px;
+    padding:7px 12px;font-family:var(--fd);font-size:.72rem;letter-spacing:.06em;
+    display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px)}
+  #pillTime{color:var(--amber);font-weight:700;font-size:.85rem}
+  #pillTime.danger{color:var(--red);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.4}}
+  .pill b{color:var(--green)}
+  #lb{position:fixed;top:52px;right:12px;z-index:20;display:none;pointer-events:none;
+    background:rgba(18,24,40,.85);border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-family:var(--fd);font-size:.66rem;letter-spacing:.05em;
+    backdrop-filter:blur(4px);min-width:150px}
+  #lb .row{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  #lb .me{color:var(--green);font-weight:700}
+  #lb .nm{text-align:left}#lb .fl{text-align:right}
+
+  /* butang HUD */
+  .hbtn{pointer-events:auto;cursor:pointer;user-select:none;
+    background:rgba(18,24,40,.9);border:1px solid var(--green);color:var(--green);
+    font-family:var(--fd);font-weight:700;font-size:.72rem;letter-spacing:.1em;
+    border-radius:9px;padding:9px 13px;backdrop-filter:blur(4px)}
+  .hbtn:active{transform:scale(.94)}
+
+  /* ===== joystick ===== */
+  #stick{position:fixed;z-index:20;width:110px;height:110px;border-radius:50%;
+    border:2px solid rgba(62,240,139,.35);background:rgba(18,24,40,.35);
+    display:none;pointer-events:none}
+  #knob{position:absolute;width:48px;height:48px;border-radius:50%;left:31px;top:31px;
+    background:rgba(62,240,139,.5);border:2px solid var(--green)}
+  .langrow{display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px}
+  .langbtn{font-family:var(--fd);font-weight:700;font-size:.7rem;letter-spacing:.12em;background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:7px;padding:6px 10px;cursor:pointer}
+  .langbtn.on{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+  #kbHint{position:fixed;bottom:8px;left:12px;z-index:20;font-size:.62rem;color:var(--dim);
+    font-family:var(--fd);letter-spacing:.08em;display:none}
+
+  /* ===== overlay skrin ===== */
+  .ov{position:fixed;inset:0;z-index:30;display:none;overflow-y:auto;
+    background:radial-gradient(120% 100% at 50% 0%,rgba(18,24,40,.92),rgba(10,14,23,.97));
+    backdrop-filter:blur(3px)}
+  .ov.show{display:flex}
+  .ov-in{margin:auto;width:100%;max-width:560px;padding:26px 20px calc(30px + env(safe-area-inset-bottom))}
+  .card{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line);border-radius:14px;padding:24px 20px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .eyebrow{font-family:var(--fd);font-size:.64rem;letter-spacing:.28em;color:var(--cyan);margin-bottom:8px}
+  h1{font-family:var(--fd);font-size:clamp(1.7rem,7vw,2.3rem);line-height:1.05;margin-bottom:4px}
+  h1 .hl{color:var(--green)}
+  h2{font-family:var(--fd);font-size:1.2rem;margin-bottom:6px}
+  .sub{color:var(--dim);font-size:.88rem;line-height:1.6}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    font-family:var(--fd);font-weight:700;font-size:.92rem;letter-spacing:.1em;
+    border:1px solid var(--green);border-radius:10px;background:var(--green);color:#04140b;
+    padding:13px 20px;cursor:pointer;margin-top:14px;transition:transform .12s}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:transparent;color:var(--green)}
+  .btn.amber{background:var(--amber);border-color:var(--amber);color:#241300}
+  .btn:disabled{opacity:.4;cursor:default;transform:none}
+  .sect{font-family:var(--fd);font-size:.68rem;letter-spacing:.22em;color:var(--dim);margin:18px 0 8px}
+
+  /* watak */
+  .chars{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ch{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;
+    background:var(--panel2);transition:border-color .15s;position:relative}
+  .ch.sel{border-color:var(--green);background:var(--green-dim)}
+  .ch.lk{opacity:.45;cursor:not-allowed}
+  .ch .nm{font-family:var(--fd);font-weight:700;font-size:.9rem}
+  .ch .bn{font-size:.7rem;color:var(--dim);margin-top:4px;line-height:1.5}
+  .ch .dot{position:absolute;top:10px;right:10px;width:14px;height:14px;border-radius:50%}
+  .ch .lv{position:absolute;top:9px;right:10px;font-family:var(--fd);font-size:.6rem;color:var(--amber)}
+  .ch .pt{display:block;margin:0 auto 6px}
+
+  .modegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .md{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:var(--panel2);text-align:center}
+  .md.sel{border-color:var(--green);background:var(--green-dim)}
+  .md .nm{font-family:var(--fd);font-weight:700;font-size:.85rem}
+  .md .bn{font-size:.68rem;color:var(--dim);margin-top:3px}
+  .diffgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .df{border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;background:var(--panel2);
+    text-align:center;font-family:var(--fd);font-size:.78rem;font-weight:600}
+  .df.sel{border-color:var(--amber);color:var(--amber)}
+
+  /* cabaran */
+  .soalan{font-family:var(--fd);font-weight:600;font-size:1rem;line-height:1.5;margin:14px 0 12px}
+  .op{text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;color:var(--ink);font-family:var(--fb);font-size:.92rem;line-height:1.5;
+    padding:12px 14px 12px 44px;cursor:pointer;position:relative;margin-bottom:8px;transition:border-color .15s}
+  .op::before{content:attr(data-hrf);position:absolute;left:13px;top:12px;
+    font-family:var(--fd);font-weight:700;color:var(--dim)}
+  .op:hover:not(:disabled){border-color:var(--green)}
+  .op.betul{border-color:var(--green);background:var(--green-dim)}
+  .op.betul::before{content:"✓";color:var(--green)}
+  .op.salah{border-color:var(--red);animation:shake .4s}
+  .op.salah::before{content:"✕";color:var(--red)}
+  @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .hint{margin-top:4px;font-size:.82rem;color:var(--amber);line-height:1.6;
+    padding:9px 13px;border:1px dashed rgba(255,180,84,.45);border-radius:8px}
+  .fakta-box{margin-top:12px;border:1px solid rgba(87,200,255,.35);border-radius:10px;
+    background:rgba(87,200,255,.07);padding:12px 14px}
+  .fakta-box .ft{font-family:var(--fd);font-size:.64rem;letter-spacing:.22em;color:var(--cyan);margin-bottom:5px}
+  .fakta-box .fi{font-size:.86rem;line-height:1.6}
+  .fakta-box .fs{font-size:.7rem;color:var(--dim);margin-top:6px;font-style:italic}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--fd);font-weight:700;
+    font-size:.78rem;letter-spacing:.14em;color:var(--green);background:var(--green-dim);
+    border:1px solid rgba(62,240,139,.4);border-radius:999px;padding:7px 14px;margin-bottom:10px}
+
+  /* kedai */
+  .tool{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);margin-bottom:8px}
+  .tool .top{display:flex;justify-content:space-between;align-items:center}
+  .tool .nm{font-family:var(--fd);font-weight:700;font-size:.9rem}
+  .tool .ds{font-size:.74rem;color:var(--dim);margin-top:4px;line-height:1.5}
+  .pips{display:flex;gap:4px;margin-top:7px}
+  .pip{width:22px;height:8px;border-radius:3px;border:1px solid var(--line)}
+  .pip.on{background:var(--green);border-color:var(--green);box-shadow:0 0 8px rgba(62,240,139,.6)}
+  .buy{font-family:var(--fd);font-weight:700;font-size:.72rem;letter-spacing:.06em;
+    background:var(--green);color:#04140b;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  .buy:disabled{opacity:.35;cursor:default}
+  .buy.max{background:var(--panel);color:var(--green);border:1px solid var(--green)}
+
+  /* leaderboard akhir */
+  .res-row{display:flex;justify-content:space-between;align-items:center;
+    border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:7px;
+    font-family:var(--fd);font-size:.85rem}
+  .res-row.me{border-color:var(--green);background:var(--green-dim)}
+  .res-row .pos{width:26px;color:var(--dim)}
+  .res-row .tg{color:var(--amber)}
+
+  .sijil{background:#f7f4ec;color:#1c2333;border-radius:12px;padding:30px 20px;text-align:center;border:1px solid #d8d2c2}
+  .sijil .t{font-family:var(--fd);font-weight:700;font-size:.66rem;letter-spacing:.36em;color:#7c6a3e}
+  .sijil h2{font-family:var(--fd);font-size:1.5rem;color:#101828;margin-top:8px}
+  .sijil .nama{font-family:var(--fd);font-weight:700;font-size:1.7rem;color:#0d6b43;
+    border-bottom:2px solid #b9a97c;display:inline-block;padding:3px 16px;margin:12px 0 6px}
+  .sijil p{font-size:.82rem;line-height:1.65;color:#42506b}
+  @media print{
+    .fx-scan,#cv,#hud,#lb,#stick,#kbHint,.noprint{display:none!important}
+    .ov{position:static;background:#fff;backdrop-filter:none;display:block}
+    .ov:not(.show){display:none!important}
+    .ov-in{max-width:100%;padding:0}
+    .card{background:#fff;border:none;box-shadow:none;padding:0}
+    .btn{display:none!important}
+    .sijil{box-shadow:none;border:none}}
+  .footer-note{margin-top:16px;text-align:center;font-size:.64rem;color:var(--dim);line-height:1.8}
+  .lvlup{font-family:var(--fd);font-weight:700;color:var(--amber);letter-spacing:.1em;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="fx-scan"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hudrow">
+    <div class="pill" id="pillTime">⏱ 5:00</div>
+    <div class="pill">🚩 <b id="hudFlags">0</b>/6</div>
+    <div class="pill">⭐ <b id="hudXP">0</b> XP</div>
+    <div class="pill">◉ <b id="hudKoin">0</b></div>
+    <button class="hbtn" id="btnShop" style="margin-left:auto">KEDAI</button>
+    <button class="hbtn" id="btnQuit" style="border-color:var(--red);color:var(--red);min-width:48px;justify-content:center"><span id="hudQuitLbl">KELUAR</span></button>
+  </div>
+</div>
+<div id="lb"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="kbHint">WASD/ARROW = GERAK · B = KEDAI</div>
+
+<!-- OVERLAYS -->
+<div class="ov" id="ovLobby"><div class="ov-in"><div class="card">
+    <div class="langrow">
+    <button class="langbtn on" id="bBM" type="button">BM</button>
+    <button class="langbtn" id="bEN" type="button">EN</button>
+  </div>
+  <div class="eyebrow">UNIT DETEK-SIBER · ARENA LATIHAN</div>
+  <h1>KUNCI <span class="hl">ROYALE</span></h1>
+  <p class="sub" id="lSub">6 zon. 5 minit. 3 pasukan musuh. Kumpul <b>flag</b> paling banyak — paling laju. Data peribadi awak adalah sasaran; jaga baik-baik.</p>
+  <div class="sect">PROFIL ANDA</div>
+  <div class="pill" style="pointer-events:none">⭐ XP <b id="profXP">0</b> · TAHAP <b id="profLvl">1</b> · ◉ KOIN <b id="profKoin">0</b></div>
+  <div class="sect">PILIH WATAK</div>
+  <div class="chars" id="charGrid"></div>
+  <div class="sect">MOD PERMAINAN</div>
+  <div class="modegrid">
+    <div class="md sel" data-mode="solo"><div class="nm">SOLO</div><div class="bn">1 pemain · 5:00 · bot biasa</div></div>
+    <div class="md" data-mode="team"><div class="nm">BERKUMPULAN</div><div class="bn">1 peranti digilir · 7:00 · bot laju</div></div>
+  </div>
+  <div class="sect">TAHAP KESUKARAN BOT</div>
+  <div class="diffgrid">
+    <div class="df sel" data-diff="mudah">MUDAH</div>
+    <div class="df" data-diff="sederhana">SEDERHANA</div>
+    <div class="df" data-diff="mantap">MANTAP</div>
+  </div>
+  <div class="sub" style="margin-top:6px;font-size:.7rem">MUDAH: petunjuk percuma, denda −10s · SEDERHANA: tiada petunjuk, denda −15s · MANTAP: SET SOALAN HARD (4 pilihan), tiada petunjuk, denda −20s, scammer laju, XP ×1.7</div>
+  <button class="btn" id="btnDeploy">MASUK ARENA ▸</button>
+  <div class="footer-note">KUNCI ROYALE · bahan 3 · kandungan misi daripada bahan 1 (Misi Kunci Siber) · data: CyberSecurity Malaysia</div>
+</div></div></div>
+
+<div class="ov" id="ovChallenge"><div class="ov-in"><div class="card" id="chCard"></div></div></div>
+
+<div class="ov" id="ovShop"><div class="ov-in"><div class="card">
+  <div class="eyebrow">${LANG=="ms"?"KEDAI TOOLS · Koin Siber:":"DETECTIVE SHOP · Cyber Coins:"} <span id="shopKoin" style="color:var(--green)">0</span></div>
+  <h2>${LANG=="ms"?"ARSENAL DETEKTIF":"DETECTIVE ARSENAL"}</h2>
+  <div id="toolList"></div>
+  <button class="btn" id="btnShopClose">${LANG=="ms"?"KEMBALI KE ARENA ▸":"BACK TO ARENA ▸"}</button>
+</div></div></div>
+
+<div class="ov" id="ovEnd"><div class="ov-in"><div class="card" id="endCard"></div></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   KUNCI ROYALE — Arena Siber (Pendekatan A: Solo vs Bot)
+   ============================================================ */
+
+/* ---------- data watak ---------- */
+const CHARS = [
+  {id:"aina", nm:"Aina", warna:"#3ef08b", lv:1, bonus:"Laju +10% — pelarian paling pantas di arena."},
+  {id:"amir", nm:"Amir Hacker Baik", warna:"#57c8ff", lv:2, bonus:"Petunjuk percuma dalam SETIAP cabaran."},
+  {id:"farah",nm:"Farah Media Pro", warna:"#ffb454", lv:3, bonus:"Koin Siber +25% dari semua sumber."},
+  {id:"zul",  nm:"Uncle Zul Analyst", warna:"#c58cff", lv:4, bonus:"Mula dengan Perisai Data Tahap 1 percuma."}
+];
+
+/* ---------- data tools ---------- */
+const TOOLS = [
+  {id:"phish", nm:"Pengenali Phishing", ds:"T1: Petunjuk automatik · T2: Buang 1 pilihan salah · T3: Buang 2 pilihan salah", harga:[80,150,250]},
+  {id:"shield",nm:"Perisai Data", ds:"T1: Blok 1 denda masa · T2: Blok 2 denda · T3: Kebal sepenuhnya daripada denda", harga:[100,180,300]},
+  {id:"boots", nm:"Boots Laju", ds:"T1: +15% kelajuan · T2: +30% · T3: +45%", harga:[60,120,220]},
+  {id:"scan",  nm:"Scanner Clue", ds:"T1: Anak panah ke zon terdekat · T2: + jenis zon pada radar · T3: radar tunjuk kedudukan musuh", harga:[70,140,240]}
+];
+
+
+/* ── I18N (BM ↔ EN) — UI utama + metadata watak ── */
+const I18N = {
+  ms: {
+    lSub: '6 zon. 5 minit. 3 pasukan musuh. Kumpul <b>flag</b> paling banyak — paling laju. Data peribadi awak adalah sasaran; jaga baik-baik.',
+    profLbl: 'PROFIL ANDA', pickChar:'PILIH WATAK', pickMode:'MOD PERMAINAN',
+    solo:'SOLO', soloD:'1 pemain · 5:00 · bot biasa', team:'BERKUMPULAN', teamD:'1 peranti digilir · 7:00 · bot laju',
+    diffLbl:'TAHAP KESUKARAN BOT', diffNote:'MUDAH: petunjuk percuma, denda −10s · SEDERHANA: tiada petunjuk, denda −15s · MANTAP: SET SOALAN HARD (4 pilihan), tiada petunjuk, denda −20s, scammer laju, XP ×1.7',
+    deploy:'MASUK ARENA ▸', shop:'KEDAI', quit:'KELUAR', cancel:'✕ BATAL & KELUAR ZON', cont:'TERUSKAN LARIAN ▸', cont2:'TERUSKAN ▸',
+    print:'🖨 CETAK SIJIL', reportBtn:'📄 LAPOR UNTUK GURU', again:'⟲ MAIN LAGI (XP & KOIN KEKAL)', menu:'🏠 MENU UTAMA',
+    shopTitle:'ARSENAL DETEKTIF', shopBack:'KEMBALI KE ARENA ▸',
+    chBonus: {
+      aina:{nm:'Aina', d:'Laju +10% — pelarian paling pantas di arena.'},
+      amir:{nm:'Amir Hacker Baik', d:'Petunjuk percuma dalam SETIAP cabaran.'},
+      farah:{nm:'Farah Media Pro', d:'Koin Siber +25% dari semua sumber.'},
+      zul:{nm:'Uncle Zul Analyst', d:'Mula dengan Perisai Data Tahap 1 percuma.'},
+    },
+  },
+  en: {
+    lSub: '6 zones. 5 minutes. 3 rival teams. Collect the most <b>flags</b> — fastest wins. Your personal data is the target; keep it safe.',
+    profLbl: 'YOUR PROFILE', pickChar:'PICK A CHARACTER', pickMode:'GAME MODE',
+    solo:'SOLO', soloD:'1 player · 5:00 · normal bots', team:'TEAM', teamD:'1 device passed around · 7:00 · fast bots',
+    diffLbl:'BOT DIFFICULTY', diffNote:'EASY: free hints, −10s penalty · MEDIUM: no hints, −15s · HARD: HARD set (4 choices), no hints, −20s, fast scammer, XP ×1.7',
+    deploy:'ENTER ARENA ▸', shop:'SHOP', quit:'EXIT', cancel:'✕ CANCEL & LEAVE ZONE', cont:'CONTINUE RUN ▸', cont2:'CONTINUE ▸',
+    print:'🖨 PRINT CERT', reportBtn:'📄 REPORT FOR TEACHER', again:'⟲ PLAY AGAIN (XP & COINS SAVED)', menu:'🏠 MAIN MENU',
+    shopTitle:'DETECTIVE ARSENAL', shopBack:'BACK TO ARENA ▸',
+    chBonus: {
+      aina:{nm:'Aina', d:'Speed +10% — the fastest runner in the arena.'},
+      amir:{nm:'Amir the Good Hacker', d:'A free hint in EVERY challenge.'},
+      farah:{nm:'Farah Media Pro', d:'Cyber Coins +25% from all sources.'},
+      zul:{nm:'Uncle Zul the Analyst', d:'Starts with Data Shield Level 1 for free.'},
+    },
+  }
+};
+let LANG = (localStorage.getItem('k9s_lang') || 'ms');
+function applyI18N(){
+  const L = I18N[LANG];
+  const ls = document.getElementById('lSub'); if(ls) ls.innerHTML = L.lSub;
+  const bDep = document.getElementById('btnDeploy'); if(bDep) bDep.textContent = L.deploy;
+  const bSh  = document.getElementById('btnShop');  if(bSh)  bSh.textContent  = L.shop;
+  const bQu  = document.getElementById('hudQuitLbl'); if(bQu) bQu.textContent = L.quit;
+  document.querySelectorAll('.sect').forEach(function(s){
+    var txt = s.textContent.trim();
+    if(txt.indexOf('PROFIL ANDA')!==-1||txt.indexOf('YOUR PROFILE')!==-1) s.textContent = L.profLbl;
+    else if(txt.indexOf('PILIH WATAK')!==-1||txt.indexOf('PICK A CHARACTER')!==-1) s.textContent = L.pickChar;
+    else if(txt.indexOf('MOD PERMAINAN')!==-1||txt.indexOf('GAME MODE')!==-1) s.textContent = L.pickMode;
+    else if(txt.indexOf('TAHAP KESUKARAN')!==-1||txt.indexOf('BOT DIFFICULTY')!==-1) s.textContent = L.diffLbl;
+  });
+  var diffNote = document.querySelector('.diffgrid + .sub'); if(diffNote) diffNote.textContent = L.diffNote;
+  var mds = document.querySelectorAll('.modegrid .md');
+  if(mds[0]){ mds[0].querySelector('.nm').textContent = L.solo; mds[0].querySelector('.bn').textContent = L.soloD; }
+  if(mds[1]){ mds[1].querySelector('.nm').textContent = L.team; mds[1].querySelector('.bn').textContent = L.teamD; }
+  // butang pop-up & kedai yang ada bila dibuka akan di-refresh oleh pemanggil masing-masing (lihat patch di bawah)
+}
+function setLang(next){
+  LANG = next;
+  localStorage.setItem('k9s_lang', LANG);
+  document.querySelectorAll('.langbtn').forEach(function(b){ b.classList.toggle('on', b.id === (next==='ms'?'bBM':'bEN')); });
+  document.documentElement.lang = next;
+  applyI18N();
+  renderLobby();
+}
+
+
+/* ---------- zon & cabaran (kandungan dipinjam dari Bahan 1) ---------- */
+const ZONS = [
+  {id:1, x:300, y:280, nm:"MAKMAL KOMPUTER", jenis:"cabaran", flag:"MATA PHISHING",
+   soalan:"Mesej SMS tak dikenali kata akaun bank Aina akan dibekukan, dengan pautan: http://bank-malaysia-verify.xyz. Apa arahan awak?",
+   pilihan:[
+     {t:"“Klik je pautan tu cepat sebelum akaun dibekukan!”", betul:false, fb:"Berhenti! Bank TIDAK PERNAH hantar pautan dalam SMS — itu phishing klasik."},
+     {t:"“Jangan klik. Padam, kemudian semak akaun melalui aplikasi/nombor rasmi bank.”", betul:true, fb:"Tepat! Desakan + pautan pelik + domain mencurigakan = phishing."},
+     {t:"“Forward ke semua kawan supaya mereka tolong klik.”", betul:false, fb:"Jangan! Awak hanya menyebarkan pautan beracun."}
+   ],
+   hint:"Adakah bank sebenar minta awak klik pautan dalam SMS?",
+   hard:{soalan:"Emel dari 'support@maybank-konfirmasi.xyz': 'Klik PDF untuk sahkan nombor akaun anda SEGERA.' Berapa tanda phishing yang awak boleh kenal pasti?",
+     pilihan:[
+       {t:"Satu — hanya pautan sahaja yang pelik", betul:false, fb:"Kurang! Ada lebih banyak tanda — baca semula domain, ayat mendesak dan permintaan data."},
+       {t:"Tiga — domain tiruan (.xyz), desakan masa, dan minta maklumat peribadi", betul:true, fb:"Tepat! Domain rasmi bank tak guna .xyz; 'SEGERA' ialah taktik desak; bank tak pernah minta awak sahkan data melalui emel. Lampiran PDF dari penipu juga boleh mengandungi malware."},
+       {t:"Tiada — emel tu nampak rasmi, teruskan", betul:false, fb:"Bahaya — itu contoh klasik phishing lengkap."},
+       {t:"Klik je, asalkan tak buka lampiran", betul:false, fb:"Pautan itu sendiri boleh mencuri data atau membawa ke laman tiruan."}
+     ], hint:"Kira: domain, desakan, permintaan data."},
+   fakta:{t:"FAKTA DETEKTIF #1", i:"Kajian Tanda Aras <b>CyberSecurity Malaysia</b> melibatkan <b>16,908 murid sekolah</b> — melatih mata mengenali ancaman penting sejak di sekolah.", s:"Sumber: CyberSecurity Malaysia, Kajian Tanda Aras 2021/2022"}},
+  {id:2, x:1400, y:280, nm:"BILIK PELAYAN", jenis:"cabaran", flag:"KUNCI KATA LALUAN",
+   soalan:"Akaun Aina dah kena godam sebab kata laluan lemah. Kata laluan mana paling kukuh?",
+   pilihan:[
+     {t:"aina2008 — senang ingat, tarikh lahir", betul:false, fb:"Mudah diteka! Tarikh lahir & nama ialah tekaan pertama penjenayah."},
+     {t:"F0ld3r!K9S-2026#Aina — panjang, campur huruf, nombor, simbol", betul:true, fb:"Betul! 12+ aksara, campuran lengkap. Tambah lagi kuat dengan 2FA."},
+     {t:"password123 — klasik", betul:false, fb:"Antara kata laluan paling kerap diretas di dunia."}
+   ],
+   hint:"Panjang + campuran + tiada maklumat peribadi.",
+   hard:{soalan:"Manakah kata laluan PALING kukuh — dan kenapa?",
+     pilihan:[
+       {t:"Tr0ub4dor&3 — ada nombor dan simbol", betul:false, fb:"Penggantian huruf (o→0, a→4) sudah lama diketahui oleh alat pecah kata laluan. Pendek = lemah."},
+       {t:"Kuda-Betina-Lampu-Merah!44 — passphrase panjang 4 perkataan + nombor + simbol", betul:true, fb:"Tepat! Panjang mengalahkan rumit: passphrase panjang jauh lebih sukar dipecah daripada perkataan pendek walaupun dengan simbol. Pasangkan dengan 2FA dan JANGAN guna sama untuk semua akaun."},
+       {t:"Qwerty#2026 — ada simbol dan tahun", betul:false, fb:"Corak papan kekunci + tahun kini ialah kombinasi pertama yang dicuba."},
+       {t:"AinaBudakBaik08 — nama penuh + tahun lahir", betul:false, fb:"Maklumat peribadi ialah tekaan pertama, bukan rahsia."}
+     ], hint:"Panjang mengalahkan kerumitan."},
+   fakta:{t:"FAKTA DETEKTIF #2", i:"Kajian CSM mendapati <b>43% murid sekolah rendah</b> guna internet 1–4 jam sehari — semakin lama dalam talian, semakin penting kata laluan kukuh &amp; 2FA.", s:"Sumber: CyberSecurity Malaysia, Kajian Tanda Aras 2021/2022"}},
+  {id:3, x:300, y:1000, nm:"KAFETERIA", jenis:"cabaran", flag:"PERISAI DATA PERIBADI",
+   soalan:"Aina 'menang' giveaway dan diminta hantar gambar MyKad + alamat rumah untuk 'pengesahan'. Apa nasihat awak?",
+   pilihan:[
+     {t:"Hantar terus — sayang hadiah terbatal", betul:false, fb:"Bahaya! MyKad boleh diguna untuk pinjaman palsu & penipuan identiti."},
+     {t:"“Jangan hantar. Giveaway sebenar tak minta MyKad/alamat/bank. Blok & laporkan.”", betul:true, fb:"Tepat! Data peribadi tidak boleh dikongsi dengan orang tak dikenali."},
+     {t:"Hantar dalam DM peribadi — tak de orang nampak", betul:false, fb:"DM tidak melindungi awak. Sebaik data keluar, awak tak lagi kawal."}
+   ],
+   hint:"Siapa sebenarnya 'menang' kalau Aina hantar kad dia?",
+   hard:{soalan:"Mana antara ini yang PALING SELAMAT untuk dikongsi di media sosial?",
+     pilihan:[
+       {t:"Gambar MyKad untuk 'sahkan umur' sebuah cabutan", betul:false, fb:"MyKad = identiti penuh. Tak pernah untuk kongsi."},
+       {t:"Gambar tangan memegang buku — tiada muka, tiada lokasi", betul:true, fb:"Antara semua pilihan, ini paling selamat — tetapi tetap semak latar belakang gambar (nombor rumah, seragam sekolah) dan metadata lokasi sebelum memuat naik apa-apa."},
+       {t:"Screenshot borang berisi no. telefon & alamat", betul:false, fb:"Itu data peribadi dalam bentuk paling mudah disalin."},
+       {t:"Live video dari rumah semasa keluarga tiada", betul:false, fb:"Mendedahkan rumah kosong adalah jemputan kepada pencerobohan."}
+     ], hint:"Fikirkan apa yang boleh dikesan dari gambar."},
+   fakta:{t:"FAKTA DETEKTIF #3", i:"Laporan <b>Disrupting Harm Malaysia</b>: <b>37% kanak-kanak</b> tidak pernah terima maklumat keselamatan dalam talian.", s:"Sumber: Disrupting Harm Malaysia (2022)"}},
+  {id:4, x:1400, y:1000, nm:"KEDAI BUKU", jenis:"cabaran", flag:"SIREN ANTI-PENIPUAN",
+   soalan:"Iklan TikTok: “iPhone 17 Pro RM50 sahaja! Transfer sekarang, stok terhad!” Apa tindakan terbaik?",
+   pilihan:[
+     {t:"Transfer RM50 cepat sebelum stok habis!", betul:false, fb:"Wang itu hampir pasti tak kembali. Desakan masa = taktik penipu."},
+     {t:"“Harga tak masuk akal = penipuan. Beli di platform rasmi dengan perlindungan pembeli.”", betul:true, fb:"Betul! Harga mustahil + desakan masa + transfer individu = tanda tipu."},
+     {t:"Guna akaun kawan untuk transfer", betul:false, fb:"Itu melibatkan kawan awak dalam penipuan juga."}
+   ],
+   hint:"Bandingkan RM50 dengan harga pasar sebenar.",
+   hard:{soalan:"Penjual online: 'Hantar 40% deposit transfer terus ke akaun peribadi saya, baki bayar selepas barang sampai.' Apa penilaian awak?",
+     pilihan:[
+       {t:"Tiada masalah — itu amalan biasa online shopping", betul:false, fb:"Deposit memang wujud, tetapi transfer terus ke akaun peribadi BUKAN amalan selamat."},
+       {t:"Bahaya — deposit luar platform + akaun peribadi = awak hilang perlindungan pembeli dan sukar menjejak penjual", betul:true, fb:"Tepat! Transaksi di luar platform rasmi (Shopee/Lazada) membatalkan perlindungan pembeli, dan akaun peribadi menyukarkan polis menjejak. Sentiasa guna sistem pembeli platform."},
+       {t:"Bahaya hanya kalau harganya terlalu murah", betul:false, fb:"Harga murah cuma SATU tanda — kaedah pembayaran pun tanda bahaya yang sama pentingnya."},
+       {t:"Bahaya hanya kalau penjual tiada gambar produk", betul:false, fb:"Penipu moden guna gambar curian — gambar bukan bukti kesahihan."}
+     ], hint:"Di mana hilangnya perlindungan pembeli?"},
+   fakta:{t:"FAKTA DETEKTIF #4", i:"<b>Cyber999</b> (CyberSecurity Malaysia) ialah pusat aduan insiden siber nasional — hotline <b>1-300-88-2999</b>.", s:"Sumber: CyberSecurity Malaysia — Cyber999 Help Centre"}},
+  {id:5, x:850, y:1100, nm:"PADANG SEKOLAH", jenis:"cabaran", flag:"BENTENG MEDIA SOSIAL",
+   soalan:"Aina nak live video tunjuk seluruh rumah, sekolah, dan tag lokasi. Apa panduan awak?",
+   pilihan:[
+     {t:"Live terus, tunjuk semua — followers suka!", betul:false, fb:"Alamat & rutin yang didedahkan boleh digunakan orang berniat jahat."},
+     {t:"“Jangan dedah lokasi. Matikan tag lokasi, elak tunjuk nombor rumah, fikir dulu sebelum share.”", betul:true, fb:"Betul! <b>Share kenangan, jangan share lokasi.</b>"},
+     {t:"Tukar akaun kepada public supaya ramai tengok", betul:false, fb:"Akaun public tanpa kawalan mempamerkan hidup awak kepada sesiapa."}
+   ],
+   hint:"Bayangkan orang asing menonton live tu.",
+   hard:{soalan:"Aina memuat naik gambar di rumah kawan. Senyap-senyap, apa yang sebenarnya BAHAYA dalam gambar itu?",
+     pilihan:[
+       {t:"Senyuman kawan — tak ada kaitan dengan keselamatan", betul:false, fb:"Muka bukan isu utama di sini."},
+       {t:"Latar belakang: no. rumah tertera, seragam sekolah, dan caption 'kitorang kat Bilik 3' — plus gambar kawan dimuat naik TANPA kebenaran dia", betul:true, fb:"Tepat! Butiran latar belakang mendedahkan lokasi & identiti, caption mengesahkan lokasi, dan memuat naik gambar orang lain tanpa kebenaran sendiri pun satu isu privasi. Metadata (EXIF) GPS juga boleh tersimpan dalam gambar."},
+       {t:"Kualiti gambar rendah", betul:false, fb:"Kualiti bukan isu keselamatan di sini."},
+       {t:"Gambar terlalu gelap", betul:false, fb:"Kegelapan tidak menghalang butiran latar belakang dikenali oleh orang yang hafal tempatnya."}
+     ], hint:"Perhatikan latar belakang, caption, dan kebenaran."},
+   fakta:{t:"FAKTA DETEKTIF #5", i:"<b>1 daripada 5 remaja</b> dilaporkan pernah terlibat buli siber (22.7% lelaki, 13.9% perempuan) — kajian dipetik dalam buku saku WCC Penang.", s:"Sumber: WCC Penang (kajian dipetik)"}},
+  {id:6, x:850, y:250, nm:"BILIK GURU (ZON FINAL)", jenis:"cabaran", perlu:4, flag:"LAMBANG HERO DIGITAL",
+   soalan:"Misi terakhir: gangguan terhadap Aina berterusan. Apa langkah BETUL untuk menutup kes?",
+   pilihan:[
+     {t:"Balas dengan ugutan supaya dia berhenti", betul:false, fb:"Balas ugutan menambah api — dan boleh jadikan awak pihak bersalah."},
+     {t:"Screenshot bukti → blok & lapor platform → beritahu orang dewasa → lapor Cyber999.", betul:true, fb:"Betul! <b>Bukti → Blok → Lapor → Bantu.</b>"},
+     {t:"Padam semua mesej dan diam sahaja", betul:false, fb:"Memadam bukti melemahkan kes; berdiam membiarkan jenayah terus."}
+   ],
+   hint:"Hero tidak berdiam, tetapi juga tidak membalas dengan keganasan.",
+   hard:{soalan:"Buli siber berlaku dalam group WhatsApp kelas. Apa peranan murid yang BUKAN mangsa?",
+     pilihan:[
+       {t:"Forward screenshot ke media sosial awam supaya semua orang tahu", betul:false, fb:"Menyebarkan buli kepada khalayak lebih besar menambah penderitaan mangsa — dan awak mungkin melanggar undang-undang."},
+       {t:"Beritahu guru bersama screenshot bukti, sokong mangsa secara peribadi, dan JANGAN tambah mesej dalam group", betul:true, fb:"Tepat! 'Bystander' yang berdiam membiarkan buli berterusan; menyebarkan menambah kecederaan. Jalan betul: bukti → orang dewasa → sokongan kepada mangsa → lapor Cyber999 jika berterusan."},
+       {t:"Diam sahaja — itu bukan hal saya", betul:false, fb:"Kesunyian penonton adalah kekuatan terbesar si pembuli."},
+       {t:"Konfrontasi pembuli terus dalam group", betul:false, fb:"Konfrontasi biasanya melaraskan konflik dan menjadikan awak sasaran seterusnya."}
+     ], hint:"Antara diam dan menyebarkan, ada jalan ketiga."},
+   fakta:{t:"FAKTA DETEKTIF #6", i:"Program <b>CyberSAFE in Schools</b> &amp; <b>Modul Etika Siber Nasional</b> (2026) meliputi 6 tunjang — awak baru kuasai tunjang <b>Privasi &amp; Keselamatan Digital</b>!", s:"Sumber: Kementerian Digital &amp; CyberSecurity Malaysia"}},
+  {id:7, x:850, y:675, nm:"KOTAK BEKALAN PUSAT", jenis:"loot", koin:60,
+   fakta:{t:"LOOT · FAKTA DETEKTIF", i:"Cyber999 menerima aduan insiden keselamatan siber dari seluruh Malaysia — termasuk penipuan dalam talian dan buli siber.", s:"Sumber: CyberSecurity Malaysia"}},
+  {id:8, x:1560, y:675, nm:"KOTAK BEKALAN TIMUR", jenis:"loot", koin:60,
+   fakta:{t:"LOOT · FAKTA DETEKTIF", i:"ESN dilaksanakan di semua sekolah mulai Jan 2026 — topik <b>Privasi &amp; Keselamatan Digital</b> ialah fokus game ini.", s:"Sumber: Kementerian Digital"}}
+];
+
+/* ---------- kekal (localStorage) ---------- */
+let save = {xp:0, koin:0, tools:{phish:0,shield:0,boots:0,scan:0}};
+try{ const s = JSON.parse(localStorage.getItem("k9s_royale")); if(s&&s.tools) save = s; }catch(e){}
+function persist(){ try{ localStorage.setItem("k9s_royale", JSON.stringify(save)); }catch(e){} }
+function lvl(){ return 1 + Math.floor(save.xp/500); }
+
+/* ---------- state ---------- */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener("resize",resize); resize();
+
+const WORLD = {w:1700, h:1300};
+let G = null; // keadaan permainan semasa
+let pilihan = {char:"aina", mode:"solo", diff:"mudah"};
+
+/* ---------- lobi ---------- */
+const ovLobby=document.getElementById("ovLobby");
+function renderLobby(){
+  document.getElementById("profXP").textContent = save.xp;
+  document.getElementById("profLvl").textContent = lvl();
+  document.getElementById("profKoin").textContent = save.koin;
+  const L = lvl();
+  document.getElementById("charGrid").innerHTML = CHARS.map(c=>{
+    const lock = L < c.lv;
+    return `<div class="ch ${pilihan.char===c.id?'sel':''} ${lock?'lk':''}" data-c="${c.id}">
+      <canvas class="pt" width="84" height="84" data-pt="${c.id}"></canvas>
+      ${lock?`<div class="lv">TAHAP ${c.lv}</div>`:''}
+      <div class="nm">${meta.nm}</div><div class="bn">${meta.d}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".ch").forEach(el=>el.addEventListener("click",()=>{
+    const c = CHARS.find(x=>x.id===el.dataset.c);
+    if(lvl() < c.lv) return;
+    pilihan.char = el.dataset.c; renderLobby();
+  }));
+  document.querySelectorAll(".md").forEach(el=>el.addEventListener("click",()=>{
+    pilihan.mode = el.dataset.mode;
+    document.querySelectorAll(".md").forEach(e=>e.classList.toggle("sel",e===el));
+  }));
+  document.querySelectorAll(".df").forEach(el=>el.addEventListener("click",()=>{
+    pilihan.diff = el.dataset.diff;
+    document.querySelectorAll(".df").forEach(e=>e.classList.toggle("sel",e===el));
+  }));
+  paintPortraits();
+}
+document.getElementById("btnDeploy").addEventListener("click",startGame);
+ovLobby.classList.add("show"); renderLobby();
+document.getElementById('bBM').addEventListener('click',function(){setLang('ms');});
+document.getElementById('bEN').addEventListener('click',function(){setLang('en');});
+setLang(LANG);
+
+/* ---------- audio ringan ---------- */
+let AC=null;
+function beep(f,d,type,vol){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||"square"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.04,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d);
+  }catch(e){}
+}
+
+/* ---------- mula permainan ---------- */
+function startGame(){
+  const ch = CHARS.find(c=>c.id===pilihan.char);
+  const diffCfg = {mudah:{botSpd:70, solve:[16,22]}, sederhana:{botSpd:95, solve:[11,16]}, mantap:{botSpd:120, solve:[7,11]}}[pilihan.diff];
+  G = {
+    ch, diff:pilihan.diff, mode:pilihan.mode,
+    waktu: (pilihan.mode==="team"?420:300),
+    px:WORLD.w/2, py:WORLD.h-140, spd:2.3, phase:0, dir:1,
+    vx:0, vy:0,
+    flags:0, xpRun:0, koinRun:0,
+    tools:{...save.tools}, koin: save.koin,
+    zonaOK:new Set(), lootOK:new Set(),
+    bots:[], scam:null, shieldUses:0,
+    jalan:true, selesai:false, t0:performance.now(),
+    msg:[]
+  };
+  if(ch.id==="zul"){ G.tools.shield = Math.max(G.tools.shield,1); }
+  if(ch.id==="aina"){ G.spd *= 1.10; }
+  const botSpd = diffCfg.botSpd * (pilihan.mode==="team"?1.15:1);
+  ["KOBRA","GARUDA","HARIMAU"].forEach((nm,i)=>{
+    G.bots.push({nm, warna:["#ff5d6d","#ffb454","#c58cff"][i],
+      x:[200,1500,850][i], y:[1100,1100,600][i],
+      spd:botSpd*(0.9+i*0.08), solveT:diffCfg.solve[0]+Math.random()*(diffCfg.solve[1]-diffCfg.solve[0]),
+      timer:diffCfg.solve[0]*(0.8+i*0.3), target:null, flags:0});
+  });
+  ovLobby.classList.remove("show");
+  document.getElementById("hud").style.display="block";
+  document.getElementById("lb").style.display="block";
+  if(matchMedia("(pointer:fine)").matches) document.getElementById("kbHint").style.display="block";
+  updateHUD(); renderLB();
+  loop(performance.now());
+}
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  const t = Math.max(0, Math.ceil(G.waktu));
+  document.getElementById("pillTime").textContent = "⏱ "+Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+  document.getElementById("pillTime").classList.toggle("danger", t<=30);
+  document.getElementById("hudFlags").textContent = G.flags;
+  document.getElementById("hudXP").textContent = G.xpRun;
+  document.getElementById("hudKoin").textContent = G.koin;
+}
+function renderLB(){
+  const semua = [{nm:"AWAK · "+G.ch.nm.split(" ")[0].toUpperCase(), fl:G.flags, me:true},
+    ...G.bots.map(b=>({nm:b.nm, fl:b.flags}))].sort((a,b)=>b.fl-a.fl);
+  semua.forEach(function(r){ if(r.me) r.nm = I18N[LANG].lbYou(G.ch.nm.split(" ")[0].toUpperCase()); });
+  document.getElementById("lb").innerHTML = semua.map(r=>
+    `<div class="row ${r.me?'me':''}"><span class="nm">${r.me?"▸ ":""}${r.nm}</span><span class="fl">${r.fl}🚩</span></div>`).join("");
+}
+
+/* ---------- kawalan ---------- */
+const keys = {};
+addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key.toLowerCase()==="b" && G && G.jalan && !G.selesai) openShop();
+});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+let stickActive=false, stickOx=0, stickOy=0, stickDx=0, stickDy=0;
+const stickEl=document.getElementById("stick"), knobEl=document.getElementById("knob");
+cv.addEventListener("touchstart",e=>{
+  if(!G||!G.jalan||G.selesai) return;
+  const t=e.changedTouches[0]; stickActive=true;
+  stickOx=t.clientX; stickOy=t.clientY; stickDx=0; stickDy=0;
+  stickEl.style.display="block";
+  stickEl.style.left=(t.clientX-55)+"px"; stickEl.style.top=(t.clientY-55)+"px";
+},{passive:true});
+cv.addEventListener("touchmove",e=>{
+  if(!stickActive) return;
+  const t=e.changedTouches[0];
+  let dx=t.clientX-stickOx, dy=t.clientY-stickOy;
+  const d=Math.hypot(dx,dy), max=44;
+  if(d>max){dx*=max/d; dy*=max/d;}
+  stickDx=dx/max; stickDy=dy/max;
+  knobEl.style.left=(31+dx)+"px"; knobEl.style.top=(31+dy)+"px";
+},{passive:true});
+cv.addEventListener("touchend",()=>{
+  stickActive=false; stickDx=0; stickDy=0;
+  stickEl.style.display="none";
+  knobEl.style.left="31px"; knobEl.style.top="31px";
+},{passive:true});
+
+/* kawalan mouse: tekan & tahan — watak lari ke arah kursor */
+let mouseDown=false, mx=0, my=0;
+cv.addEventListener("mousedown",e=>{ mouseDown=true; mx=e.clientX; my=e.clientY; });
+addEventListener("mousemove",e=>{ if(mouseDown){ mx=e.clientX; my=e.clientY; } });
+addEventListener("mouseup",()=>{ mouseDown=false; });
+addEventListener("blur",()=>{ mouseDown=false; });
+
+/* ---------- halangan ---------- */
+const OBST = [
+  {x:600,y:420,w:200,h:130},{x:1100,y:420,w:200,h:130},
+  {x:600,y:820,w:200,h:130},{x:1100,y:820,w:200,h:130},
+  {x:80,y:560,w:120,h:200},{x:1500,y:560,w:120,h:200},
+  {x:760,y:60,w:180,h:80},{x:760,y:1180,w:180,h:80}
+];
+
+/* ---------- kitaran permainan ---------- */
+let lastT=0;
+function loop(t){
+  const g = G;
+  if(!g) return;
+  const dt = Math.min((t-lastT)/1000, .05); lastT = t;
+  if(g.jalan && !g.selesai){
+    g.waktu -= dt;
+    kemasKemas(dt);
+    bots(dt);
+    if(g.scam){ scamUpdate(dt); }
+    if(g.waktu<=0) endGame("MASA TAMAT");
+    updateHUD(); renderLB();
+  }
+  draw();
+  if(G===g) requestAnimationFrame(loop); // elak kitaran berganda
+}
+
+function kemasKemas(dt){
+  let dx=0, dy=0;
+  if(keys["w"]||keys["arrowup"])dy-=1;
+  if(keys["s"]||keys["arrowdown"])dy+=1;
+  if(keys["a"]||keys["arrowleft"])dx-=1;
+  if(keys["d"]||keys["arrowright"])dx+=1;
+  if(stickActive){ dx+=stickDx; dy+=stickDy; }
+  // mouse: arah ke titik dunia di bawah kursor (kira dari offset kamera)
+  if(mouseDown){
+    const cx = Math.max(W/2, Math.min(WORLD.w-W/2, G.px));
+    const cy = Math.max(H/2, Math.min(WORLD.h-H/2, G.py));
+    const wx = mx-(W/2-cx), wy = my-(H/2-cy);
+    const ddx = wx-G.px, ddy = wy-G.py, dd = Math.hypot(ddx,ddy);
+    if(dd>14){ dx += ddx/dd; dy += ddy/dd; }
+  }
+  const m = Math.hypot(dx,dy);
+  if(m>0){
+    dx/=m; dy/=m;
+    let spd = G.spd * (1 + 0.15*(G.tools.boots||0)) * 60 * dt;
+    const nx = G.px + dx*spd, ny = G.py + dy*spd;
+    // langgar halangan (paksi berasingan)
+    let candX = G.px + dx*spd;
+    if(!hitObst(candX, G.py)) G.px = candX;
+    let candY = G.py + dy*spd;
+    if(!hitObst(G.px, candY)) G.py = candY;
+    G.px = Math.max(20, Math.min(WORLD.w-20, G.px));
+    G.py = Math.max(20, Math.min(WORLD.h-20, G.py));
+    G.phase = (G.phase||0) + dt*13;
+    if(Math.abs(dx)>0.25) G.dir = dx>0 ? 1 : -1;
+  }
+  // sentuh zon?
+  for(const z of ZONS){
+    const selesaiZ = z.jenis==="cabaran" ? G.zonaOK.has(z.id) : G.lootOK.has(z.id);
+    if(selesaiZ) continue;
+    if(Math.hypot(G.px-z.x, G.py-z.y) < 58){
+      if(z.jenis==="loot"){ loot(z); }
+      else if(z.id===6 && G.flags < (z.perlu||0)){
+        toastMsg("ZON FINAL TERKUNCI — kumpul "+z.perlu+" flag dahulu!");
+        beep(160,.12,"sawtooth",.05);
+      } else {
+        openChallenge(z);
+      }
+      break;
+    }
+  }
+}
+function hitObst(x,y){
+  for(const o of OBST){
+    if(x>o.x-14 && x<o.x+o.w+14 && y>o.y-14 && y<o.y+o.h+14) return true;
+  }
+  return false;
+}
+function toastMsg(s){
+  G.msg.push({s, t:2.6});
+}
+
+function loot(z){
+  G.lootOK.add(z.id);
+  let k = z.koin * (G.ch.id==="farah"?1.25:1);
+  G.koin += k; G.koinRun += k; G.xpRun += 25; save.koin = G.koin; persist();
+  beep(660,.1,"triangle",.05); beep(880,.12,"triangle",.05);
+  showLootCard(z);
+}
+
+/* ---------- cabaran ---------- */
+const ovCh = document.getElementById("ovChallenge"), chCard = document.getElementById("chCard");
+function openChallenge(z){
+  G.jalan = false;
+  const ch = G.ch;
+  // set soalan naik ikut kesukaran: MANTAP guna set HARD (4 pilihan)
+  const gunaHard = G.diff==="mantap" && z.hard;
+  const soalanTxt = gunaHard ? z.hard.soalan : z.soalan;
+  const pSet = gunaHard ? z.hard.pilihan : z.pilihan;
+  const hintTxt = gunaHard ? z.hard.hint : z.hint;
+  let opts = pSet.map((p,i)=>({p, i}));
+  let buang = [];
+  // Pengenali Phishing T2/T3: buang pilihan salah (alat tetap berfungsi di semua tahap)
+  const tPhish = G.tools.phish||0;
+  if(tPhish>=2){
+    const salahIdx = opts.filter(o=>!o.p.betul).map(o=>o.i);
+    const n = tPhish>=3 ? 2 : 1;
+    buang = salahIdx.slice(0, n);
+    opts = opts.filter(o=>!buang.includes(o.i));
+  }
+  // petunjuk: MUDAH = semua orang dapat · SEDERHANA = Amir/alat sahaja · MANTAP = alat sahaja
+  const tunjukHint = G.diff==="mudah" ? true : (ch.id==="amir" && G.diff!=="mantap") || tPhish>=1;
+  const topikTag = (ch.id==="amir" && G.diff==="mantap") ? `<div class="hint">🧠 Topik: ${z.flag}</div>` : "";
+  chCard.innerHTML = `
+    <div class="eyebrow">ZON ${z.id} · ${z.nm} · '+(LANG=='ms'?'TAHAP ':'LEVEL ')+'${G.diff.toUpperCase()}</div>
+    <div class="soalan">${soalanTxt}</div>
+    ${tunjukHint?`<div class="hint">🧠 ${hintTxt}</div>`:topikTag}
+    <div id="opsiBox">${opts.map(o=>
+      `<button class="op" data-hrf="·" data-i="${o.i}">${o.p.t}</button>`).join("")}
+    </div>
+    <button class="btn ghost" id="btnBatal" style="margin-top:8px">${LANG=="ms"?"✕ BATAL & KELUAR ZON":"✕ CANCEL & LEAVE ZONE"}</button>
+    <div id="fb"></div>`;
+  // label huruf ikut kedudukan sebenar (A–D)
+  chCard.querySelectorAll(".op").forEach((btn,i)=>btn.setAttribute("data-hrf","ABCD"[i]));
+  ovCh.classList.add("show");
+  document.getElementById("btnBatal").addEventListener("click",()=>{
+    ovCh.classList.remove("show"); G.jalan = true;
+  });
+  chCard.querySelectorAll(".op").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const p = pSet[+btn.dataset.i];
+      chCard.querySelectorAll(".op").forEach(b=>b.disabled=true);
+      if(p.betul) jwbBetul(z, p);
+      else jwbSalah(z, p, btn);
+    });
+  });
+}
+function jwbBetul(z, p){
+  G.zonaOK.add(z.id); G.flags++;
+  let xp = ({mudah:100, sederhana:130, mantap:170}[G.diff]) + (G.mode==="team"?40:0);
+  let k = 50 * (G.ch.id==="farah"?1.25:1);
+  G.xpRun += xp; G.koin += k; G.koinRun += k; save.koin = G.koin; persist();
+  beep(520,.1,"triangle",.06); setTimeout(()=>beep(780,.14,"triangle",.06),110);
+  chCard.innerHTML = `
+    <div class="badge">✦ FLAG ${G.flags}/6 — ${z.flag}</div>
+    <h2>${p.fb}</h2>
+    <div class="fakta-box"><div class="ft">${z.fakta.t}</div><div class="fi">${z.fakta.i}</div><div class="fs">${z.fakta.s}</div></div>
+    <div class="pill" style="margin-top:12px;pointer-events:none">+${xp} XP · +${Math.round(k)} KOIN</div>
+    <button class="btn" id="btnLepas">${LANG=="ms"?"TERUSKAN LARIAN ▸":"CONTINUE RUN ▸"}</button>`;
+  document.getElementById("btnLepas").addEventListener("click",()=>{
+    ovCh.classList.remove("show"); G.jalan = true;
+    if(G.flags===6){ endGame("SEMUA FLAG DITAWAN"); }
+  });
+}
+function jwbSalah(z, p, btn){
+  btn.classList.add("salah");
+  beep(180,.2,"sawtooth",.06);
+  // Perisai Data
+  const tSh = G.tools.shield||0;
+  if(G.shieldUses < tSh){
+    G.shieldUses++;
+    document.getElementById("fb").innerHTML =
+      `<div class="hint">🛡 <b>PERISAI DATA MENYELAMATKAN AWAK!</b> Tiada denda masa. (${G.shieldUses}/${tSh} perisai terpakai)<br>${p.fb}</div>`;
+    setTimeout(()=>{ chCard.querySelectorAll(".op").forEach(b=>{b.disabled=false;b.classList.remove("salah");}); },1400);
+  } else {
+    const pen = {mudah:10, sederhana:15, mantap:20}[G.diff];
+    G.waktu = Math.max(5, G.waktu - pen);
+    // scammer spawn — makin sukar, makin laju dia kejar
+    const ang = Math.random()*Math.PI*2;
+    G.scam = {x:G.px+Math.cos(ang)*260, y:G.py+Math.sin(ang)*260, t:10,
+      mul:{mudah:.78, sederhana:.86, mantap:.93}[G.diff]};
+    document.getElementById("fb").innerHTML =
+      `<div class="hint">⚠ <b>PENJUAL SKAM SEDANG MENGEJAR AWAK — LARI!</b><br>${p.fb}<br><span style="opacity:.85">${z.hint}</span> <b>−${pen} saat</b></div>`;
+    setTimeout(()=>{
+      chCard.querySelectorAll(".op").forEach(b=>{b.disabled=false;b.classList.remove("salah");});
+    },1400);
+  }
+}
+function showLootCard(z){
+  G.jalan = false;
+  chCard.innerHTML = `
+    <div class="badge">✦ LOOT DITEMUI — +${Math.round(z.koin*(G.ch.id==="farah"?1.25:1))} KOIN</div>
+    <h2>${z.nm}</h2>
+    <div class="fakta-box"><div class="ft">${z.fakta.t}</div><div class="fi">${z.fakta.i}</div><div class="fs">${z.fakta.s}</div></div>
+    <button class="btn" id="btnLepas">${LANG=="ms"?"TERUSKAN ▸":"CONTINUE ▸"}</button>`;
+  ovCh.classList.add("show");
+  document.getElementById("btnLepas").addEventListener("click",()=>{
+    ovCh.classList.remove("show"); G.jalan = true;
+  });
+}
+
+/* ---------- scammer ---------- */
+function scamUpdate(dt){
+  const s = G.scam; s.t -= dt;
+  const spd = G.spd*(s.mul||0.86)*60*dt;
+  const dx = G.px-s.x, dy = G.py-s.y, d = Math.hypot(dx,dy)||1;
+  s.x += dx/d*spd; s.y += dy/d*spd;
+  if(d < 26){
+    const curang = Math.min(20, G.koin);
+    G.koin -= curang; save.koin = G.koin; persist();
+    toastMsg("SKAM MENANGKAP AWAK — −"+curang+" KOIN!");
+    beep(140,.25,"sawtooth",.07);
+    s.t = 0;
+  }
+  if(s.t<=0) G.scam = null;
+}
+
+/* ---------- bot pasukan ---------- */
+function bots(dt){
+  const cabar = ZONS.filter(z=>z.jenis==="cabaran");
+  for(const b of G.bots){
+    if(!b.target || cabar.find(z=>z.id===b.target && (G.zonaOK.has(z.id)||b.done.has && b.done.has(z.id)))){
+      const belum = cabar.filter(z=>!(b.done&&b.done.has(z.id)));
+      if(belum.length===0){ continue; }
+      b.target = belum[Math.floor(Math.random()*belum.length)].id;
+      if(!b.done) b.done = new Set();
+    }
+    const z = cabar.find(x=>x.id===b.target);
+    if(!z) continue;
+    const dx=z.x-b.x, dy=z.y-b.y, d=Math.hypot(dx,dy)||1;
+    const step = b.spd*dt;
+    if(d > 30){ b.x += dx/d*step; b.y += dy/d*step; }
+    else {
+      b.timer -= dt;
+      if(b.timer<=0){
+        b.done.add(z.id); b.flags++;
+        b.timer = G.diff==="mudah"?20+Math.random()*8 : G.diff==="sederhana"?13+Math.random()*6 : 9+Math.random()*5;
+        b.target = null;
+      }
+    }
+  }
+}
+
+/* ---------- kedai ---------- */
+const ovShop = document.getElementById("ovShop");
+document.getElementById("btnShop").addEventListener("click",()=>{ if(G&&!G.selesai) openShop(); });
+document.getElementById("btnShopClose").addEventListener("click",()=>{ ovShop.classList.remove("show"); });
+document.getElementById("btnQuit").addEventListener("click",()=>{ if(G&&!G.selesai) endGame("MISI DIBATALKAN"); });
+function openShop(){
+  G.jalan = false;
+  renderShop();
+  ovShop.classList.add("show");
+}
+function renderShop(){
+  document.getElementById("shopKoin").textContent = G.koin;
+  document.getElementById("toolList").innerHTML = TOOLS.map(t=>{
+    const tier = G.tools[t.id]||0;
+    const max = tier>=3;
+    const kos = max ? 0 : t.harga[tier];
+    return `<div class="tool">
+      <div class="top"><div><div class="nm">${t.nm}</div><div class="ds">${t.ds}</div></div>
+      <button class="buy ${max?'max':''}" data-t="${t.id}" ${max||G.koin<kos?'disabled':''}>
+      ${max?"MAKS":(tier===0?"BELI ◉"+kos:"NAIK T"+(tier+1)+" ◉"+kos)}</button></div>
+      <div class="pips">${[1,2,3].map(n=>`<span class="pip ${tier>=n?'on':''}"></span>`).join("")}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".buy").forEach(b=>b.addEventListener("click",()=>{
+    const t = TOOLS.find(x=>x.id===b.dataset.t);
+    const tier = G.tools[t.id]||0;
+    if(tier>=3 || G.koin < t.harga[tier]) return;
+    G.koin -= t.harga[tier]; G.tools[t.id] = tier+1;
+    save.koin = G.koin; save.tools = {...G.tools}; persist();
+    beep(700,.08,"triangle",.05); setTimeout(()=>beep(940,.1,"triangle",.05),90);
+    renderShop(); updateHUD();
+  }));
+}
+
+/* ---------- tamat ---------- */
+const ovEnd = document.getElementById("ovEnd");
+function endGame(sebab){
+  if(G.selesai) return;
+  G.selesai = true; G.jalan = false;
+  const semua = [{nm:(I18N[LANG].lbYou(G.ch.nm)), fl:G.flags, xp:G.xpRun, me:true},
+    ...G.bots.map(b=>({nm:"Pasukan "+b.nm, fl:b.flags}))].sort((a,b)=>b.fl-a.fl);
+  const menang = semua[0].me;
+  save.xp += G.xpRun; persist();
+  const lvSebelum = Math.floor((save.xp - G.xpRun)/500)+1, lvSekarang = lvl();
+  const t = new Date().toLocaleDateString("ms-MY",{day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("endCard").innerHTML = `
+    <div class="eyebrow">${sebab} · LAPORAN MISI</div>
+    <h1 style="font-size:1.7rem">${menang?"KES DITUTUP — AWAK MENANG! 🏆":"LAPORAN PENUH"}</h1>
+    <div style="margin-top:14px">
+      ${semua.map((r,i)=>`<div class="res-row ${r.me?'me':''}">
+        <span class="pos">#${i+1}</span><span style="flex:1">${r.nm}</span><span class="tg">${r.fl} 🚩</span></div>`).join("")}
+    </div>
+    <div class="pill" style="margin-top:14px;pointer-events:none">XP MISI +${G.xpRun} · JUMLAH ${save.xp} XP · TAHAP ${lvSekarang} · KOIN ◉${G.koin}</div>
+    ${lvSekarang>lvSebelum?`<div class="lvlup">⬆ NAIK TAHAP ${lvSekarang}! Watak/upgrade baharu mungkin terbuka.</div>`:""}
+    ${menang?`
+    <div class="sijil" style="margin-top:18px">
+      <div class="t">UNIT DETEK-SIBER · ARENA KUNCI ROYALE</div>
+      <h2>Sijil Pemenang Arena</h2>
+      <div class="nama">${G.ch.nm.toUpperCase()}</div>
+      <p>telah menawan <b>${G.flags} flag</b> dalam Arena Siber dan menguasai 6 tunjang perlindungan data peribadi — phishing, kata laluan, data sensitif, anti-penipuan, media sosial &amp; pelaporan.</p>
+      <p style="font-size:.7rem;margin-top:8px">${t} · XP ${G.xpRun}</p>
+    </div>`:""}
+    <button class="btn ${menang?"":"ghost"} noprint" id="btnPrint">${menang?(LANG=="ms"?"🖨 CETAK SIJIL":"🖨 PRINT CERT"):(LANG=="ms"?"📄 LAPOR UNTUK GURU":"📄 REPORT FOR TEACHER")}</button>
+    <button class="btn amber noprint" id="btnLagi">${LANG=="ms"?"⟲ MAIN LAGI (XP & KOIN KEKAL)":"⟲ PLAY AGAIN (XP & COINS SAVED)"}</button>
+    <button class="btn ghost noprint" id="btnMenu">${LANG=="ms"?"🏠 MENU UTAMA":"🏠 MAIN MENU"}</button>`;
+  ovEnd.classList.add("show");
+  document.getElementById("btnPrint").addEventListener("click",()=>{
+    if(!menang){
+      // versi laporan guru: gantikan sijil dengan ringkasan
+      document.querySelector("#endCard .sijil")?.remove();
+      document.getElementById("btnPrint").textContent="🖨 CETAK";
+    }
+    window.print();
+  });
+  document.getElementById("btnLagi").addEventListener("click",()=>{
+    ovEnd.classList.remove("show");
+    G = null; // matikan kitaran lama sebelum mula semula
+    startGame();
+  });
+  document.getElementById("btnMenu").addEventListener("click",()=>{
+    ovEnd.classList.remove("show");
+    G = null;
+    document.getElementById("hud").style.display="none";
+    document.getElementById("lb").style.display="none";
+    document.getElementById("kbHint").style.display="none";
+    ovLobby.classList.add("show"); renderLobby();
+document.getElementById('bBM').addEventListener('click',function(){setLang('ms');});
+document.getElementById('bEN').addEventListener('click',function(){setLang('en');});
+setLang(LANG);
+  });
+}
+
+/* ---------- model watak (vektor, beranimasi) ---------- */
+function rr(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);     c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+function drawChar(c, x, y, id, o){
+  const s=(o&&o.scale)||1, dir=(o&&o.dir)||1, ph=(o&&o.phase)||0;
+  c.save();
+  c.translate(x,y);
+  c.scale(dir*s, s);
+  // bayang
+  c.fillStyle="rgba(0,0,0,.35)";
+  c.beginPath(); c.ellipse(0,17,12,4,0,0,Math.PI*2); c.fill();
+  const bob=Math.abs(Math.sin(ph))*1.5;
+  const la=Math.sin(ph)*5, lb=-Math.sin(ph)*5;
+  // kaki
+  c.strokeStyle="#0d1420"; c.lineWidth=4.5; c.lineCap="round";
+  c.beginPath(); c.moveTo(-3.5,7); c.lineTo(-3.5+la*.7,15); c.stroke();
+  c.beginPath(); c.moveTo(3.5,7);  c.lineTo(3.5+lb*.7,15);  c.stroke();
+  c.translate(0,-bob);
+  const SKIN="#e9b98b";
+  const aw=Math.sin(ph+Math.PI)*4;
+  // lengan belakang
+  c.strokeStyle="#0d1420"; c.lineWidth=3.5;
+  c.beginPath(); c.moveTo(-7,-2); c.lineTo(-9-aw*.4,5); c.stroke();
+
+  if(id==="aina"){
+    // selendang laju (kebelakang, berkinar)
+    c.fillStyle="#ffb454";
+    c.beginPath(); c.moveTo(-6,-8);
+    c.quadraticCurveTo(-14+Math.abs(Math.sin(ph))*2,-2,-19,-6+Math.sin(ph*2)*1.5);
+    c.lineTo(-16,2); c.quadraticCurveTo(-10,0,-6,0); c.closePath(); c.fill();
+    // baju
+    c.fillStyle="#2aa876"; rr(c,-8,-7,16,15,5); c.fill();
+    // lengan depan
+    c.strokeStyle="#2aa876"; c.lineWidth=4;
+    c.beginPath(); c.moveTo(6,-3); c.lineTo(9+aw*.3,4); c.stroke();
+    // tudung
+    c.fillStyle="#166b4c";
+    c.beginPath(); c.arc(0,-14,8.4,0,Math.PI*2); c.fill();
+    c.beginPath(); c.moveTo(-7.5,-16); c.quadraticCurveTo(-11,-6,-8.5,4);
+    c.lineTo(-4.5,4); c.quadraticCurveTo(-6.5,-6,-5,-15); c.closePath(); c.fill();
+    // muka
+    c.fillStyle=SKIN;
+    c.beginPath(); c.ellipse(2.6,-13.4,5.4,5.8,0,0,Math.PI*2); c.fill();
+    c.fillStyle="#10203a";
+    c.beginPath(); c.arc(4.6,-13.8,1.05,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(1.2,-13.8,1.05,0,Math.PI*2); c.fill();
+    c.strokeStyle="#10203a"; c.lineWidth=1;
+    c.beginPath(); c.arc(3,-11.6,1.8,.15*Math.PI,.85*Math.PI); c.stroke();
+  }
+  else if(id==="amir"){
+    c.fillStyle="#2b7fa8"; rr(c,-8,-7,16,15,5); c.fill();
+    c.strokeStyle="#e9edf6"; c.lineWidth=1.2;
+    c.beginPath(); c.moveTo(-2,-5); c.lineTo(-2.5,1); c.stroke();
+    c.beginPath(); c.moveTo(2,-5);  c.lineTo(2.5,1);  c.stroke();
+    c.strokeStyle="#2b7fa8"; c.lineWidth=4;
+    c.beginPath(); c.moveTo(6,-3); c.lineTo(9+aw*.3,4); c.stroke();
+    // hood naik
+    c.fillStyle="#1d5d7d";
+    c.beginPath(); c.arc(0,-13.5,8.6,0,Math.PI*2); c.fill();
+    c.fillStyle=SKIN;
+    c.beginPath(); c.ellipse(1.8,-12.6,5.2,5.4,0,0,Math.PI*2); c.fill();
+    // cermin mata
+    c.strokeStyle="#10203a"; c.lineWidth=1.4;
+    c.strokeRect(2.2,-14.2,3.6,3); c.strokeRect(-2.6,-14.2,3.6,3);
+    c.beginPath(); c.moveTo(-0.9,-13); c.lineTo(2.1,-13); c.stroke();
+    // headphone
+    c.strokeStyle="#0d1420"; c.lineWidth=2.2;
+    c.beginPath(); c.arc(0,-14,9,Math.PI*1.05,Math.PI*1.95); c.stroke();
+    c.fillStyle="#0d1420"; c.fillRect(-10.5,-15.5,2.6,4); c.fillRect(7.9,-15.5,2.6,4);
+  }
+  else if(id==="farah"){
+    c.fillStyle="#d98d2b"; rr(c,-8,-7,16,15,5); c.fill();
+    c.strokeStyle="#d98d2b"; c.lineWidth=4;
+    c.beginPath(); c.moveTo(6,-3); c.lineTo(10,1); c.stroke();
+    // telefon menyala
+    c.fillStyle="#0d1420"; rr(c,8.2,-3.4,3.4,5.6,1); c.fill();
+    c.fillStyle="#8fe3ff"; c.fillRect(8.8,-2.8,2.2,4);
+    // ponytail
+    c.fillStyle="#3a2a1a";
+    c.beginPath(); c.ellipse(-8.5,-11,3.4,6.5,-.4,0,Math.PI*2); c.fill();
+    c.fillStyle=SKIN;
+    c.beginPath(); c.arc(0,-14,7.6,0,Math.PI*2); c.fill();
+    // topi terbalik
+    c.fillStyle="#b97a1e";
+    c.beginPath(); c.arc(0,-15,7.8,Math.PI,0); c.fill();
+    c.fillRect(-7.8,-15.6,15.6,2.2);
+    c.fillRect(-12.8,-15.4,5,2);
+    c.fillStyle="#10203a";
+    c.beginPath(); c.arc(4.4,-13,1.05,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(1,-13,1.05,0,Math.PI*2); c.fill();
+    c.strokeStyle="#10203a"; c.lineWidth=1;
+    c.beginPath(); c.arc(2.8,-11,1.8,.15*Math.PI,.85*Math.PI); c.stroke();
+  }
+  else if(id==="zul"){
+    c.fillStyle="#7a4fd0"; rr(c,-8,-7,16,15,5); c.fill();
+    // kolar & tali leher
+    c.fillStyle="#e9edf6";
+    c.beginPath(); c.moveTo(-3,-7); c.lineTo(0,-3); c.lineTo(3,-7); c.closePath(); c.fill();
+    c.fillStyle="#ff5d6d"; c.fillRect(-1,-5.5,2,4);
+    c.strokeStyle="#7a4fd0"; c.lineWidth=4;
+    c.beginPath(); c.moveTo(6,-3); c.lineTo(9+aw*.3,4); c.stroke();
+    // tablet
+    c.fillStyle="#0d1420"; rr(c,7.6,-2.6,4.6,6,1); c.fill();
+    c.fillStyle="#8fe3ff"; c.fillRect(8.2,-2,3.4,4.6);
+    // kepala
+    c.fillStyle=SKIN;
+    c.beginPath(); c.arc(0,-14,7.6,0,Math.PI*2); c.fill();
+    c.fillStyle="#5a5f6b";
+    c.beginPath(); c.arc(0,-15.2,7.4,Math.PI*1.02,Math.PI*1.98); c.fill();
+    // cermin mata bulat
+    c.strokeStyle="#10203a"; c.lineWidth=1.4;
+    c.beginPath(); c.arc(4.4,-13.4,1.9,0,Math.PI*2); c.stroke();
+    c.beginPath(); c.arc(0.4,-13.4,1.9,0,Math.PI*2); c.stroke();
+    c.beginPath(); c.moveTo(2.3,-13.4); c.lineTo(2.5,-13.4); c.stroke();
+    // bermisai
+    c.fillStyle="#5a5f6b"; c.fillRect(2.2,-11.4,4.6,1.6);
+    c.strokeStyle="#10203a"; c.lineWidth=1;
+    c.beginPath(); c.arc(3,-10.4,1.6,.2*Math.PI,.8*Math.PI); c.stroke();
+  }
+  c.restore();
+}
+
+function drawScam(c,x,y,ph){
+  c.save(); c.translate(x,y);
+  c.fillStyle="rgba(255,93,109,.22)";
+  c.beginPath(); c.ellipse(0,17,13,4,0,0,Math.PI*2); c.fill();
+  const la=Math.sin(ph)*5, lb=-Math.sin(ph)*5;
+  c.strokeStyle="#7a1220"; c.lineWidth=4.5; c.lineCap="round";
+  c.beginPath(); c.moveTo(-3.5,7); c.lineTo(-3.5+la*.7,15); c.stroke();
+  c.beginPath(); c.moveTo(3.5,7);  c.lineTo(3.5+lb*.7,15);  c.stroke();
+  c.fillStyle="#c62b3f"; rr(c,-8,-7,16,15,5); c.fill();
+  c.strokeStyle="#c62b3f"; c.lineWidth=4;
+  c.beginPath(); c.moveTo(6,-3); c.lineTo(10,2); c.stroke();
+  c.beginPath(); c.moveTo(-6,-3); c.lineTo(-10,2); c.stroke();
+  // hood
+  c.fillStyle="#e5485e";
+  c.beginPath(); c.arc(0,-14,8.2,0,Math.PI*2); c.fill();
+  c.fillStyle="#0d0f16";
+  c.beginPath(); c.ellipse(1.6,-13.2,5.2,4.8,0,0,Math.PI*2); c.fill();
+  // topeng mata + mata kuning licik
+  c.fillStyle="#0d0f16"; c.fillRect(-3.8,-15.6,10.8,3.2);
+  c.fillStyle="#ffd24d";
+  c.fillRect(3.2,-15,2.4,1.7); c.fillRect(-1.2,-15,2.4,1.7);
+  // senyum lebar
+  c.strokeStyle="#ffd24d"; c.lineWidth=1.4;
+  c.beginPath(); c.arc(2,-10.8,2.6,.1*Math.PI,.9*Math.PI); c.stroke();
+  c.restore();
+}
+
+function drawBot(c,x,y,warna,ph){
+  c.save(); c.translate(x,y);
+  c.fillStyle="rgba(0,0,0,.3)";
+  c.beginPath(); c.ellipse(0,15,10,3.5,0,0,Math.PI*2); c.fill();
+  const la=Math.sin(ph)*4, lb=-Math.sin(ph)*4;
+  c.strokeStyle="#0d1420"; c.lineWidth=4; c.lineCap="round";
+  c.beginPath(); c.moveTo(-3,6); c.lineTo(-3+la*.7,13); c.stroke();
+  c.beginPath(); c.moveTo(3,6);  c.lineTo(3+lb*.7,13); c.stroke();
+  c.fillStyle=warna; rr(c,-7,-6,14,13,4); c.fill();
+  c.beginPath(); c.arc(0,-12,6.4,0,Math.PI*2); c.fill();
+  c.fillStyle="#0d1420";
+  c.beginPath(); c.arc(0,-13.4,6.8,Math.PI*1.06,Math.PI*1.94); c.fill();
+  c.fillRect(-7.2,-13.6,14.4,2);
+  c.restore();
+}
+
+function paintPortraits(){
+  document.querySelectorAll("canvas[data-pt]").forEach(pc=>{
+    const g = pc.getContext("2d");
+    g.clearRect(0,0,pc.width,pc.height);
+    drawChar(g, 42, 56, pc.dataset.pt, {scale:2.1, dir:1, phase:0.6});
+  });
+}
+
+/* ---------- lukisan ---------- */
+function draw(){
+  if(!G){ // skrin idle
+    ctx.fillStyle="#0a0e17"; ctx.fillRect(0,0,W,H); return;
+  }
+  // kamera
+  const cx = Math.max(W/2, Math.min(WORLD.w-W/2, G.px));
+  const cy = Math.max(H/2, Math.min(WORLD.h-H/2, G.py));
+  const ox = W/2-cx, oy = H/2-cy;
+
+  ctx.fillStyle="#0a0e17"; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.translate(ox,oy);
+
+  // grid dunia
+  ctx.strokeStyle="rgba(62,240,139,.07)"; ctx.lineWidth=1;
+  for(let x=0;x<=WORLD.w;x+=100){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,WORLD.h);ctx.stroke();}
+  for(let y=0;y<=WORLD.h;y+=100){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WORLD.w,y);ctx.stroke();}
+  ctx.strokeStyle="rgba(62,240,139,.3)"; ctx.strokeRect(0,0,WORLD.w,WORLD.h);
+
+  // halangan (bangunan)
+  for(const o of OBST){
+    ctx.fillStyle="#141c30"; ctx.fillRect(o.x,o.y,o.w,o.h);
+    ctx.strokeStyle="#233150"; ctx.strokeRect(o.x,o.y,o.w,o.h);
+  }
+
+  // zon
+  for(const z of ZONS){
+    const siap = z.jenis==="cabaran" ? G.zonaOK.has(z.id) : G.lootOK.has(z.id);
+    const pulse = 4*Math.sin(performance.now()/300);
+    ctx.beginPath(); ctx.arc(z.x,z.y,46+ (siap?0:pulse), 0, Math.PI*2);
+    ctx.fillStyle = siap ? "rgba(62,240,139,.13)" : z.jenis==="loot"?"rgba(255,180,84,.12)":"rgba(87,200,255,.1)";
+    ctx.fill();
+    ctx.setLineDash(siap?[]:[6,5]);
+    ctx.strokeStyle = siap ? "#3ef08b" : z.jenis==="loot" ? "#ffb454" : "#57c8ff";
+    ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.font="700 15px 'Chakra Petch',monospace"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle = siap ? "#3ef08b" : z.jenis==="loot" ? "#ffb454" : "#57c8ff";
+    ctx.fillText(siap?"✔":z.jenis==="loot"?"▣":"?", z.x, z.y-4);
+    ctx.font="600 9px 'Chakra Petch',monospace";
+    ctx.fillText(z.nm, z.x, z.y+22);
+    if(z.jenis==="cabaran" && z.perlu && !siap){
+      ctx.fillStyle="#ffb454"; ctx.fillText("KUNCI "+z.perlu+" FLAG", z.x, z.y+36);
+    }
+  }
+
+  // scammer (model)
+  if(G.scam){
+    drawScam(ctx, G.scam.x, G.scam.y, performance.now()/110);
+    ctx.fillStyle="#ff5d6d"; ctx.font="700 8px 'Chakra Petch',monospace"; ctx.textAlign="center";
+    ctx.fillText("SKAM", G.scam.x, G.scam.y-24);
+  }
+
+  // bots (model helmet pasukan)
+  G.bots.forEach((b,i)=>{
+    drawBot(ctx, b.x, b.y, b.warna, performance.now()/150 + i*2);
+    ctx.fillStyle=b.warna; ctx.font="700 7px 'Chakra Petch',monospace"; ctx.textAlign="center";
+    ctx.fillText(b.nm, b.x, b.y-22);
+  });
+
+  // pemain (model watak)
+  drawChar(ctx, G.px, G.py, G.ch.id, {dir:G.dir||1, phase:G.phase||0});
+  ctx.fillStyle="#e9edf6"; ctx.font="700 9px 'Chakra Petch',monospace"; ctx.textAlign="center";
+  ctx.fillText(G.ch.nm.split(" ")[0].toUpperCase(), G.px, G.py-27);
+
+  // anak panah scanner T1
+  if((G.tools.scan||0)>=1){
+    const belum = ZONS.filter(z=>z.jenis==="cabaran" && !G.zonaOK.has(z.id));
+    if(belum.length){
+      let nr = belum[0], nd = 1e9;
+      for(const z of belum){ const d=Math.hypot(z.x-G.px,z.y-G.py); if(d<nd){nd=d;nr=z;} }
+      const ang = Math.atan2(nr.y-G.py, nr.x-G.px);
+      ctx.save(); ctx.translate(G.px,G.py); ctx.rotate(ang);
+      ctx.fillStyle="rgba(62,240,139,.7)";
+      ctx.beginPath(); ctx.moveTo(34,0); ctx.lineTo(22,-7); ctx.lineTo(22,7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      if((G.tools.scan||0)>=2){
+        ctx.fillStyle="rgba(62,240,139,.6)"; ctx.font="600 8px 'Chakra Petch'";
+        ctx.fillText(Math.round(nd/100)+"0m", G.px+Math.cos(ang)*52, G.py+Math.sin(ang)*52);
+      }
+    }
+  }
+
+  ctx.restore();
+
+  // mesej toast
+  let ty = H-90;
+  ctx.font="600 12px 'IBM Plex Sans'"; ctx.textAlign="center";
+  for(const m of G.msg){
+    ctx.fillStyle="rgba(255,93,109,.85)"; ctx.fillText(m.s, W/2, ty); ty-=20; m.t-=.016;
+  }
+  G.msg = G.msg.filter(m=>m.t>0);
+
+  // radar mini
+  const rw=110, rh=Math.round(rw*WORLD.h/WORLD.w);
+  const rx=W-rw-12, ry=H-rh-14;
+  ctx.fillStyle="rgba(18,24,40,.85)"; ctx.fillRect(rx,ry,rw,rh);
+  ctx.strokeStyle="#233150"; ctx.strokeRect(rx,ry,rw,rh);
+  const sx=rw/WORLD.w, sy=rh/WORLD.h;
+  for(const z of ZONS){
+    const siap = z.jenis==="cabaran"?G.zonaOK.has(z.id):G.lootOK.has(z.id);
+    ctx.fillStyle = siap?"#3ef08b":z.jenis==="loot"?"#ffb454":"#57c8ff";
+    if((G.tools.scan||0)>=2 || z.jenis==="cabaran" || siap)
+      ctx.fillRect(rx+z.x*sx-1.5, ry+z.y*sy-1.5, 3,3);
+  }
+  for(const b of G.bots){ if((G.tools.scan||0)>=3){ ctx.fillStyle=b.warna; ctx.fillRect(rx+b.x*sx-1.5, ry+b.y*sy-1.5,3,3);} }
+  ctx.fillStyle="#fff"; ctx.fillRect(rx+G.px*sx-2, ry+G.py*sy-2, 4,4);
+}
+</script>
+</body>
+</html>
