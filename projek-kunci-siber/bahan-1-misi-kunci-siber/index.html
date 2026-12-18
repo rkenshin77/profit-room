@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MISI KUNCI SIBER — Detektif Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e17;
+    --panel:#121828;
+    --panel-2:#0e1420;
+    --line:#233150;
+    --line-soft:#1a2338;
+    --ink:#e9edf6;
+    --ink-dim:#93a1bd;
+    --green:#3ef08b;
+    --green-dim:rgba(62,240,139,.14);
+    --amber:#ffb454;
+    --red:#ff5d6d;
+    --cyan:#57c8ff;
+    --font-display:'Chakra Petch',monospace;
+    --font-body:'IBM Plex Sans',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100dvh;
+    overflow-x:hidden;
+  }
+  /* ====== atmosfera: scanline + noise + vignette ====== */
+  .fx-scan{
+    position:fixed;inset:0;pointer-events:none;z-index:50;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);
+    mix-blend-mode:overlay;
+  }
+  .fx-vig{
+    position:fixed;inset:0;pointer-events:none;z-index:49;
+    background:radial-gradient(120% 90% at 50% 20%,transparent 40%,rgba(0,0,0,.55) 100%);
+  }
+  .fx-grid{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      linear-gradient(rgba(62,240,139,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(62,240,139,.05) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(80% 60% at 50% 0%,#000 0%,transparent 75%);
+    -webkit-mask-image:radial-gradient(80% 60% at 50% 0%,#000 0%,transparent 75%);
+  }
+
+  .wrap{
+    position:relative;z-index:2;
+    max-width:640px;margin:0 auto;
+    padding:20px 16px calc(32px + env(safe-area-inset-bottom));
+    min-height:100dvh;
+    display:flex;flex-direction:column;
+  }
+
+  /* ====== HUD ====== */
+  .hud{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;margin-bottom:18px;
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);border-radius:10px;
+    font-family:var(--font-display);
+  }
+  .hud .logo{
+    font-weight:700;font-size:.72rem;letter-spacing:.14em;color:var(--green);
+    white-space:nowrap;
+  }
+  .hud .keys{display:flex;gap:5px;flex:1;justify-content:flex-end}
+  .key{
+    width:22px;height:14px;border-radius:3px;
+    border:1px solid var(--line);background:transparent;
+    transition:all .4s cubic-bezier(.2,.9,.3,1.4);
+  }
+  .key.on{
+    background:var(--green);border-color:var(--green);
+    box-shadow:0 0 10px rgba(62,240,139,.7);
+  }
+  .hud .xp{
+    font-size:.68rem;color:var(--ink-dim);letter-spacing:.08em;white-space:nowrap;
+  }
+
+  /* ====== kad ===sasi ====== */
+  .card{
+    position:relative;
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);
+    animation:rise .55s cubic-bezier(.2,.9,.3,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+
+  .stamp{
+    position:absolute;top:14px;right:-8px;transform:rotate(8deg);
+    font-family:var(--font-display);font-size:.6rem;letter-spacing:.3em;
+    color:var(--red);border:2px solid var(--red);border-radius:4px;
+    padding:3px 10px;opacity:.75;pointer-events:none;
+  }
+  .stamp.green{color:var(--green);border-color:var(--green);opacity:.7;transform:rotate(-6deg)}
+
+  .eyebrow{
+    font-family:var(--font-display);font-size:.66rem;letter-spacing:.28em;
+    color:var(--cyan);margin-bottom:10px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-size:clamp(1.9rem,7vw,2.6rem);line-height:1.05;
+    letter-spacing:.02em;margin-bottom:6px;
+  }
+  h1 .hl{color:var(--green)}
+  h2{font-family:var(--font-display);font-size:1.3rem;letter-spacing:.02em}
+  .sub{color:var(--ink-dim);font-size:.92rem;line-height:1.65;margin-top:8px}
+  .story{
+    color:var(--ink);font-size:.98rem;line-height:1.75;
+    border-left:3px solid var(--line);
+    padding:2px 0 2px 14px;margin:18px 0;
+  }
+  .story b{color:var(--amber);font-weight:600}
+
+  /* ====== soalan & pilihan ====== */
+  .soalan{
+    font-family:var(--font-display);font-weight:600;font-size:1.06rem;
+    line-height:1.5;margin:18px 0 14px;
+  }
+  .opsi{display:flex;flex-direction:column;gap:10px}
+  .op{
+    text-align:left;width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:var(--font-body);
+    font-size:.95rem;line-height:1.55;
+    padding:14px 16px 14px 48px;
+    cursor:pointer;position:relative;
+    transition:border-color .2s,transform .15s,background .2s;
+  }
+  .op::before{
+    content:attr(data-hrf);
+    position:absolute;left:14px;top:13px;
+    font-family:var(--font-display);font-weight:700;font-size:.85rem;
+    color:var(--ink-dim);transition:color .2s;
+  }
+  .op:hover:not(:disabled){border-color:var(--green);transform:translateX(4px)}
+  .op:hover:not(:disabled)::before{color:var(--green)}
+  .op:disabled{cursor:default;opacity:.9}
+  .op.betul{
+    border-color:var(--green);background:var(--green-dim);
+  }
+  .op.betul::before{content:"✓";color:var(--green)}
+  .op.salah{
+    border-color:var(--red);
+    animation:shake .4s;
+  }
+  .op.salah::before{content:"✕";color:var(--red)}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-7px)}40%{transform:translateX(7px)}
+    60%{transform:translateX(-5px)}80%{transform:translateX(5px)}
+  }
+  .hint{
+    margin-top:12px;font-size:.86rem;color:var(--amber);line-height:1.6;
+    padding:10px 14px;border:1px dashed rgba(255,180,84,.45);border-radius:8px;
+    animation:rise .3s ease both;
+  }
+
+  /* ====== kad maklum balas / fakta ====== */
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--font-display);font-weight:700;font-size:.8rem;
+    letter-spacing:.16em;color:var(--green);
+    background:var(--green-dim);border:1px solid rgba(62,240,139,.4);
+    border-radius:999px;padding:8px 16px;margin-bottom:14px;
+    animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .fakta-box{
+    margin-top:16px;
+    border:1px solid rgba(87,200,255,.35);border-radius:10px;
+    background:rgba(87,200,255,.07);
+    padding:14px 16px;
+  }
+  .fakta-box .ft{
+    font-family:var(--font-display);font-size:.68rem;letter-spacing:.24em;
+    color:var(--cyan);margin-bottom:6px;
+  }
+  .fakta-box .fi{font-size:.9rem;line-height:1.65}
+  .fakta-box .fs{font-size:.72rem;color:var(--ink-dim);margin-top:8px;font-style:italic}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    font-family:var(--font-display);font-weight:700;font-size:.95rem;
+    letter-spacing:.12em;
+    border:1px solid var(--green);border-radius:10px;
+    background:var(--green);color:#04140b;
+    padding:14px 26px;cursor:pointer;margin-top:20px;
+    width:100%;
+    transition:transform .15s,box-shadow .2s,background .2s;
+    box-shadow:0 0 0 rgba(62,240,139,0);
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(62,240,139,.3)}
+  .btn.ghost{background:transparent;color:var(--green)}
+  .btn.ghost:hover{background:var(--green-dim)}
+
+  input.namapeg{
+    width:100%;margin-top:18px;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:var(--font-display);font-size:1.05rem;letter-spacing:.06em;
+    padding:14px 16px;outline:none;transition:border-color .2s;
+  }
+  input.namapeg:focus{border-color:var(--green)}
+
+  .dossier{
+    margin-top:16px;font-size:.82rem;color:var(--ink-dim);line-height:1.7;
+    border-top:1px dashed var(--line);padding-top:14px;
+  }
+  .dossier .row{display:flex;gap:10px;margin-top:4px}
+  .dossier .k{min-width:92px;font-family:var(--font-display);color:var(--cyan);font-size:.7rem;letter-spacing:.1em;padding-top:2px}
+
+  /* ====== peta misi ====== */
+  .peta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+  .peta .ms{
+    border:1px solid var(--line);border-radius:8px;padding:10px 8px;
+    font-family:var(--font-display);font-size:.62rem;letter-spacing:.08em;
+    color:var(--ink-dim);text-align:center;
+  }
+  .peta .ms.done{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+  .peta .ms.now{border-color:var(--amber);color:var(--amber)}
+
+  /* ====== sijil ====== */
+  .sijil{
+    background:#f7f4ec;color:#1c2333;
+    border-radius:12px;padding:34px 24px;text-align:center;
+    border:1px solid #d8d2c2;
+    box-shadow:inset 0 0 0 6px #f7f4ec,inset 0 0 0 7px #b9a97c;
+    animation:rise .6s ease both;
+  }
+  .sijil .t{
+    font-family:var(--font-display);font-weight:700;
+    font-size:.7rem;letter-spacing:.4em;color:#7c6a3e;
+  }
+  .sijil h2{
+    font-family:var(--font-display);font-size:1.6rem;color:#101828;margin-top:10px;
+  }
+  .sijil .nama{
+    font-family:var(--font-display);font-weight:700;font-size:1.9rem;
+    color:#0d6b43;border-bottom:2px solid #b9a97c;
+    display:inline-block;padding:4px 18px;margin:16px 0 8px;
+  }
+  .sijil p{font-size:.85rem;line-height:1.7;color:#42506b}
+  .sijil .keysrow{display:flex;justify-content:center;gap:8px;margin:16px 0}
+  .sijil .k6{
+    width:34px;height:22px;border-radius:4px;background:#0d6b43;
+    box-shadow:0 0 0 2px #0d6b43,0 0 0 3px #f7f4ec;opacity:.9;
+  }
+  .sijil .foot{margin-top:14px;font-size:.7rem;color:#8a8262;letter-spacing:.14em;font-family:var(--font-display)}
+
+  @media print{
+    body{background:#fff}
+    .fx-scan,.fx-vig,.fx-grid,.hud,.noprint{display:none!important}
+    .wrap{padding:0;max-width:100%}
+    .card{display:none!important}
+    .print-only{display:block!important}
+    .sijil{box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 7px #333;border:none;border-radius:0}
+  }
+  .print-only{display:none}
+
+  .footer-note{
+    margin-top:22px;text-align:center;
+    font-size:.68rem;color:var(--ink-dim);line-height:1.8;
+  }
+  .footer-note b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="fx-grid"></div>
+<div class="fx-scan"></div>
+<div class="fx-vig"></div>
+
+<div class="wrap">
+  <!-- HUD -->
+  <div class="hud noprint">
+    <span class="logo">◈ K9S</span>
+    <div class="keys" id="keysRow"></div>
+    <span class="xp" id="xpLabel">XP 0</span>
+  </div>
+
+  <div id="stage"></div>
+
+  <div class="footer-note noprint">
+    <b>MISI KUNCI SIBER</b> · Modul kelas · Fasa 1<br>
+    Data kesedaran daripada Kajian Tanda Aras <b>CyberSecurity Malaysia</b> &amp; rakan rujukan · Topik selaras Modul Etika Siber Nasional (ESN)
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   MISI KUNCI SIBER — CTF-lite pilih-jalan-cerita (BM)
+   ============================================================ */
+
+const MISI = [
+  {
+    kod:"MISI 01", nama:"Pautan Beracun",
+    brief:"Aina menghantar mesej bergetar ke telefon awak jam 10.40 malam:",
+    story:"<b>“Detektif! Tolong!”</b> — SMS tak dikenali kata akaun bank dia akan dibekukan, dan ada pautan pelik: <b>http://bank-malaysia-verify.xyz</b>. Dia dah hampir tekan.",
+    soalan:"Sebagai Detektif Digital, arahan apa yang awak beri kepada Aina?",
+    pilihan:[
+      {t:"“Klik je pautan tu cepat, nanti akaun kau dibekukan betul-betul!”", betul:false, fb:"Berhenti! Bank TIDAK PERNAH hantar pautan melalui SMS. Domain “.xyz” bukan domain rasmi bank — itu ciri klasik <b>phishing</b>."},
+      {t:"“Jangan klik. Padam mesej tu, kemudian semak akaun terus melalui aplikasi bank rasmi atau nombor rasmi di belakang kad.”", betul:true, fb:"Tepat! Mesej mendesak + pautan pelik + domain mencurigakan = tanda phishing klasik. Sentiasa semak melalui saluran rasmi."},
+      {t:"“Forward mesej tu ke semua kawan supaya mereka boleh tolong klik dan tengok.”", betul:false, fb:"Jangan! Memajukan pautan beracun hanya menyebarkan ia kepada lebih ramai mangsa."}
+    ],
+    hint:"Petunjuk: fikirkan — adakah bank sebenar minta awak klik pautan dalam SMS?",
+    fakta:{
+      t:"FAKTA DETEKTIF #1",
+      i:"Kajian Tanda Aras Kesedaran Keselamatan Siber oleh <b>CyberSecurity Malaysia</b> melibatkan <b>16,908 murid sekolah</b> — menunjukkan betapa pentingnya melatih mata untuk mengenali ancaman sejak di sekolah.",
+      s:"Sumber: CyberSecurity Malaysia, Kajian Tanda Aras Kesedaran Keselamatan Siber 2021/2022"
+    },
+    flag:"MATA PHISHING"
+  },
+  {
+    kod:"MISI 02", nama:"Kunci Pintu Digital",
+    brief:"Aina sedih — akaun media sosialnya dah kena godam sebab kata laluan mudah. Masa bina balik, awak ajar dia membuat “kunci pintu digital” yang kukuh.",
+    story:"<b>Ketua Unit:</b> “Setiap kata laluan ialah kunci pintu rumah awak di dunia digital. Kunci lemah = pintu terbuka.”",
+    soalan:"Kata laluan mana yang PALING kukuh untuk akaun Aina?",
+    pilihan:[
+      {t:"aina2008 — senang dia ingat, tarikh lahir dia", betul:false, fb:"Mudah diteka! Tarikh lahir, nama dan nombor telefon ialah bahan pertama penjenayah siber cuba."},
+      {t:"F0ld3r!K9S-2026#Aina — panjang, campur huruf besar, nombor & simbol", betul:true, fb:"Betul! Kata laluan kukuh = 12+ aksara, campuran huruf besar/kecil, nombor dan simbol. Tambah lagi kuat: aktifkan <b>pengesahan 2 langkah (2FA)</b>."},
+      {t:"password123 — klasik, senang semua orang ingat", betul:false, fb:"Ini antara kata laluan paling kerap diretas di dunia. Padannya: kunci rumah diletak atas tikar."}
+    ],
+    hint:"Petunjuk: panjang + campuran + tiada maklumat peribadi.",
+    fakta:{
+      t:"FAKTA DETEKTIF #2",
+      i:"Kajian yang sama mendapati <b>43% murid sekolah rendah</b> menggunakan internet <b>1–4 jam sehari</b>, dan sebahagiannya melebihi 12 jam — semakin lama dalam talian, semakin penting kata laluan kukuh &amp; 2FA.",
+      s:"Sumber: CyberSecurity Malaysia, Kajian Tanda Aras Kesedaran Keselamatan Siber 2021/2022"
+    },
+    flag:"KUNCI KATA LALUAN"
+  },
+  {
+    kod:"MISI 03", nama:"Data Peribadi, Mahal Harga",
+    brief:"Aina “menang” satu giveaway online. Akaun itu meminta dia hantar gambar <b>MyKad</b> dan alamat rumah untuk “pengesahan hadiah”.",
+    story:"<b>Aina:</b> “Dia kata kalau tak hantar gambar kad pengenalan dalam 24 jam, hadiah aku terbatal…” <b>Ketua Unit:</b> “Nyalakan lampu merah, Detektif.”",
+    soalan:"Apa nasihat awak kepada Aina?",
+    pilihan:[
+      {t:"Hantar terus gambar MyKad — sayang pulak hadiah tu terbatal", betul:false, fb:"Bahaya! Gambar MyKad boleh digunakan untuk membuka akaun pinjaman palsu dan penipuan identiti."},
+      {t:"“Jangan hantar apa-apa. Giveaway sebenar TIDAK PERNAH minta MyKad/alamat/bank. Blok & laporkan akaun tu.”", betul:true, fb:"Tepat! MyKad, alamat, no. telefon & maklumat bank = data peribadi yang tidak boleh dikongsi dengan orang tak dikenali."},
+      {t:"Hantar dalam DM secara peribadi — tak de orang nampak, selamat kan?", betul:false, fb:"Salah — “peribadi” dalam DM tidak melindungi awak. Sebaik sahaja data keluar dari tangan awak, awak tak lagi kawal ke mana ia pergi."}
+    ],
+    hint:"Petunjuk: siapa yang sebenarnya “menang” kalau Aina hantar kad dia?",
+    fakta:{
+      t:"FAKTA DETEKTIF #3",
+      i:"Laporan <b>Disrupting Harm Malaysia</b> mendapati <b>37% kanak-kanak yang ditinjau tidak pernah menerima maklumat</b> tentang cara kekal selamat dalam talian — sebab itu setiap detektif macam awak penting.",
+      s:"Sumber: Disrupting Harm Malaysia (ECPAT &amp; rakan kongsi, 2022)"
+    },
+    flag:"PERISAI DATA PERIBADI"
+  },
+  {
+    kod:"MISI 04", nama:"Tawaran Terlalu Bagus",
+    brief:"Aina terjumpa iklan di TikTok: <b>“iPhone 17 Pro hanya RM50! Transfer sekarang, stok terhad!”</b> Dia dah siapkan duit.",
+    story:"<b>Ketua Unit:</b> “Detektif, ingat hukum lama keselamatan siber: kalau sesuatu tawaran nampak terlalu bagus untuk jadi benar — ia hampir pasti tipu.”",
+    soalan:"Apakah tindakan terbaik?",
+    pilihan:[
+      {t:"Transfer RM50 cepat sebelum stok habis!", betul:false, fb:"Wang itu kemungkinan besar tak akan kembali. Penipu menggunakan desakan “stok terhad” supaya awak tak sempat berfikir."},
+      {t:"“Harga tak masuk akal = tanda penipuan. Beli hanya di platform rasmi dengan perlindungan pembeli, dan semak ulasan penjual dahulu.”", betul:true, fb:"Betul! Penipu gemar guna desakan masa + harga luar biasa murah + minta transfer terus ke akaun individu."},
+      {t:"Gunakan akaun kawan untuk transfer supaya nama awak tak tercatat", betul:false, fb:"Itu bukan sahaja tidak melindungi awak — ia melibatkan kawan awak dalam penipuan juga."}
+    ],
+    hint:"Petunjuk: bandingkan harga RM50 dengan harga pasar sebenar.",
+    fakta:{
+      t:"FAKTA DETEKTIF #4",
+      i:"Pusat bantuan siber nasional <b>Cyber999</b> dikendalikan oleh CyberSecurity Malaysia untuk menerima aduan insiden keselamatan siber — termasuk penipuan dalam talian. Hotline: <b>1-300-88-2999</b> (semak laman rasmi untuk maklumat terkini).",
+      s:"Sumber: CyberSecurity Malaysia — Cyber999 Help Centre"
+    },
+    flag:"SIREN ANTI-PENIPUAN"
+  },
+  {
+    kod:"MISI 05", nama:"Cerita, Tapi Jangan Semua",
+    brief:"Aina nak buat video <b>live</b>: tunjuk seluruh rumah, sekolah, dan tag lokasi — “supaya followers rasa dekat!”",
+    story:"<b>Ketua Unit:</b> “Yang menghiburkan untuk followers, mungkin menyelamatkan maklumat untuk orang jahat.”",
+    soalan:"Apa panduan yang awak beri tentang kongsi di media sosial?",
+    pilihan:[
+      {t:"Live terus, tunjuk semua — lagi ramai tengok, lagi popular!", betul:false, fb:"Alamat rumah, sekolah dan rutin harian yang didedahkan secara langsung boleh digunakan oleh orang yang berniat jahat."},
+      {t:"“Jangan dedahkan alamat/lokasi semasa live. Matikan tag lokasi, elak tunjuk nombor rumah, dan fikir dulu sebelum share — sekali online, sukar dipadam.”", betul:true, fb:"Tepat! Aturan emas: <b>share kenangan, jangan share lokasi</b>."},
+      {t:"Tukar akaun kepada public supaya semua orang boleh tengok", betul:false, fb:"Akaun public tanpa kawalan mempamerkan kehidupan awak kepada sesiapa sahaja — termasuk orang yang awak tak kenal."}
+    ],
+    hint:"Petunjuk: bayangkan orang asing menonton live tu bersama followers.",
+    fakta:{
+      t:"FAKTA DETEKTIF #5",
+      i:"Kajian dipetik dalam buku saku keselamatan siber WCC mendapati <b>1 daripada 5 remaja sekolah</b> dilaporkan pernah terlibat buli siber (<b>22.7% lelaki, 13.9% perempuan</b>) — maka amalkan: jangan kongsi, jangan sertai, jangan diam tentang buli siber.",
+      s:"Sumber: Keselamatan Siber: Menjaga Keselamatan Kanak-kanak Dalam Talian — WCC Penang (kajian dipetik)"
+    },
+    flag:"BENTENG MEDIA SOSIAL"
+  },
+  {
+    kod:"MISI AKHIR", nama:"Jadi Hero Sebenar",
+    brief:"Sumber gangguan terhadap Aina masih berterusan. Dia takut dan nak padam semua bukti.",
+    story:"<b>Aina:</b> “Aku nak padam semua mesej tu… macam tak pernah jadi.” <b>Ketua Unit:</b> “Bukan macam itu hero berbuat, Detektif.”",
+    soalan:"Apakah langkah yang BETUL untuk menutup kes ini?",
+    pilihan:[
+      {t:"Balas mesej dengan ugutan yang lebih teruk supaya dia berhenti", betul:false, fb:"Balas ugutan hanya menambah api — dan boleh menjadikan awak pihak yang bersalah pula."},
+      {t:"Simpan screenshot bukti, blok & laporkan akaun kepada platform, beritahu guru/ibu bapa yang dipercayai, dan lapor kepada Cyber999.", betul:true, fb:"Betul! <b>Bukti → Blok → Lapor → Bantu</b>. Hero sebenar tidak berdiam dan tidak membalas — hero mendokumen dan melapor."},
+      {t:"Padam semua mesej dan diam sahaja, jangan libatkan orang dewasa", betul:false, fb:"Memadam bukti melemahkan kes, dan berdiam membiarkan penjenayah terus bergerak bebas."}
+    ],
+    hint:"Petunjuk: hero tidak berdiam, tetapi juga tidak membalas dengan keganasan.",
+    fakta:{
+      t:"FAKTA DETEKTIF #6",
+      i:"Program <b>CyberSAFE in Schools</b> (CyberSecurity Malaysia + KPM + MCMC) dan <b>Modul Etika Siber Nasional</b> meliputi 6 tunjang — Kefasihan, Etika, Kesejahteraan, Perdagangan, <b>Privasi &amp; Keselamatan</b>, serta Hak &amp; Tanggungjawab Digital. Awak baru sahaja menguasai tunjang Privasi &amp; Keselamatan!",
+      s:"Sumber: Kementerian Digital &amp; CyberSecurity Malaysia, 2025–2026"
+    },
+    flag:"LAMBANG HERO DIGITAL"
+  }
+];
+
+/* ---------- state ---------- */
+let idx = 0, xp = 0, flags = 0, nama = "", salahCount = 0;
+const stage = document.getElementById("stage");
+const keysRow = document.getElementById("keysRow");
+const xpLabel = document.getElementById("xpLabel");
+
+function renderKeys(){
+  keysRow.innerHTML = MISI.map((m,i)=>`<span class="key ${i<flags?'on':''}" title="${m.flag}"></span>`).join("");
+}
+function setXP(n){ xp=n; xpLabel.textContent = "XP "+xp; }
+
+/* ---------- scene helpers ---------- */
+function scene(html){
+  stage.innerHTML = html;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function skrinMula(){
+  scene(`
+  <div class="card">
+    <div class="stamp">RAHSIA</div>
+    <div class="eyebrow">UNIT DETEK-SIBER · FAIL KES #2026-K9S</div>
+    <h1>MISI <span class="hl">KUNCI</span> SIBER</h1>
+    <p class="sub">Awak kini sebahagian daripada <b>Unit Detektif Siber</b>. Seorang rakan kelas — <b>Aina</b> — telah menjadi sasaran penjenayah dalam talian. Kumpulkan <b>6 Kunci Siber</b> untuk menamatkan kes ini.</p>
+    <div class="story">
+      Enam misi. Setiap misi memberi satu <b>Kunci</b>. Tiada kod. Tiada terminal. Hanya mata detektif dan keputusan bijak. Setiap kunci membuka satu fakta sebenar daripada arkib keselamatan siber negara.
+    </div>
+    <div class="dossier">
+      <div class="row"><span class="k">SASARAN</span><span>Pelajar sekolah — umur 10 ke 17</span></div>
+      <div class="row"><span class="k">MOD</span><span>Bilik darjah (dipandu guru) atau solo</span></div>
+      <div class="row"><span class="k">EJEN</span><span id="agenLabel">Belum didaftarkan</span></div>
+    </div>
+    <input class="namapeg" id="namaInput" maxlength="24" placeholder="TAIP NAMA DETEKTIF AWAK…" autocomplete="off">
+    <button class="btn" id="btnMula">MULA MISI ▸</button>
+  </div>`);
+  const inp = document.getElementById("namaInput");
+  document.getElementById("btnMula").addEventListener("click",()=>{
+    nama = (inp.value||"").trim() || "DETEKTIF ANONIM";
+    const al = document.getElementById("agenLabel"); if(al) al.textContent = nama;
+    idx = 0; xp = 0; flags = 0; renderKeys(); setXP(0);
+    misiIntro();
+  });
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("btnMula").click(); });
+  inp.focus();
+}
+
+function misiIntro(){
+  const m = MISI[idx];
+  scene(`
+  <div class="card">
+    <div class="stamp green">AKTIF</div>
+    <div class="eyebrow">${m.kod} / ${flags+1} DARI ${MISI.length}</div>
+    <h2>${m.nama}</h2>
+    <div class="story">
+      <div>${m.brief}</div>
+      <div style="margin-top:10px">${m.story}</div>
+    </div>
+    <div class="peta">
+      ${MISI.map((x,i)=>`<div class="ms ${i<idx?'done':i===idx?'now':''}">${i<idx?'✔ ':'0'+(i+1)} · ${x.nama.toUpperCase()}</div>`).join("")}
+    </div>
+    <button class="btn" id="btnSoal">SIAP. TANYA SOALAN ▸</button>
+  </div>`);
+  document.getElementById("btnSoal").addEventListener("click",soalan);
+}
+
+function soalan(){
+  const m = MISI[idx]; salahCount = 0;
+  scene(`
+  <div class="card">
+    <div class="eyebrow">${m.kod} · KEPUTUSAN DIPERLUKAN</div>
+    <div class="soalan">${m.soalan}</div>
+    <div class="opsi" id="opsiBox">
+      ${m.pilihan.map((p,i)=>`<button class="op" data-hrf="${'ABC'[i]}" data-i="${i}">${p.t}</button>`).join("")}
+    </div>
+    <div id="feedback"></div>
+  </div>`);
+  document.querySelectorAll(".op").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const p = m.pilihan[+btn.dataset.i];
+      const all = document.querySelectorAll(".op");
+      all.forEach(b=>b.disabled=true);
+      if(p.betul){
+        btn.classList.add("betul");
+        setXP(xp+100);
+        feedback(`
+          <div class="card">
+            <div class="badge">✦ KUNCI ${flags+1} DIPEROLEH — ${m.flag}</div>
+            <h2>${p.fb}</h2>
+            <div class="fakta-box">
+              <div class="ft">${m.fakta.t}</div>
+              <div class="fi">${m.fakta.i}</div>
+              <div class="fs">${m.fakta.s}</div>
+            </div>
+            <button class="btn" id="btnNext">${idx+1<MISI.length?"MISI SETERUSNYA ▸":"TUTUP KES ▸"}</button>
+          </div>`, true);
+      }else{
+        btn.classList.add("salah");
+        salahCount++;
+        document.getElementById("feedback").innerHTML =
+          `<div class="hint"><b>Tepat sekali tidak!</b> ${p.fb}<br><span style="opacity:.85">${m.hint}</span></div>`;
+        setTimeout(()=>{
+          all.forEach(b=>{ b.disabled=false; b.classList.remove("salah"); });
+        },900);
+      }
+    });
+  });
+}
+
+function feedback(html, unlock){
+  const m = MISI[idx];
+  scene(html);
+  flags++;
+  renderKeys();
+  document.getElementById("btnNext").addEventListener("click",()=>{
+    if(idx+1<MISI.length){ idx++; misiIntro(); }
+    else skrinSijil();
+  });
+}
+
+function skrinSijil(){
+  const t = new Date().toLocaleDateString("ms-MY",{day:"numeric",month:"long",year:"numeric"});
+  scene(`
+  <div class="card" style="background:transparent;border:none;box-shadow:none;padding:0">
+    <div class="sijil">
+      <div class="t">UNIT DETEK-SIBER · FAIL KES DITUTUP</div>
+      <h2>Sijil Detektif Digital</h2>
+      <div style="font-size:.8rem;color:#42506b;margin-top:4px">Dengan ini disahkan bahawa</div>
+      <div class="nama">${nama}</div>
+      <p>telah berjaya mengumpulkan <b>6 Kunci Siber</b> dan menamatkan kes perlindungan data peribadi Aina — mempamerkan kemahiran mengenali <b>phishing</b>, kata laluan kukuh, perlindungan data, anti-penipuan, keselamatan media sosial dan pelaporan insiden.</p>
+      <div class="keysrow">${'<div class="k6"></div>'.repeat(6)}</div>
+      <p style="font-size:.75rem">Tarikh: ${t} · XP: ${xp}</p>
+      <div class="foot">SELARAS TOPIK “PRIVASI &amp; KESELAMATAN DIGITAL” · MODUL ETIKA SIBER NASIONAL</div>
+    </div>
+    <button class="btn noprint" id="btnCetak">🖨 CETAK / SIMPAN SIJIL</button>
+    <button class="btn ghost noprint" id="btnUlang">⟲ MAIN SEMULA</button>
+  </div>`);
+  document.getElementById("btnCetak").addEventListener("click",()=>window.print());
+  document.getElementById("btnUlang").addEventListener("click",skrinMula);
+}
+
+renderKeys();
+skrinMula();
+</script>
+</body>
+</html>
